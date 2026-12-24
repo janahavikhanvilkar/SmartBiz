@@ -1,0 +1,75 @@
+{% extends 'base.html' %}
+{% block title %}AI Agent Performance & Cost Analytics – SmartBiz{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+        <div>
+            <h3 class="fw-bold mb-1"><i class="bi bi-graph-up text-primary me-2"></i>Data Science: AI Agent Performance & Cost Report</h3>
+            <p class="text-muted mb-0">Analyze completion rates, latency, operational efficiency, token execution costs, and ROI across all AI employees.</p>
+        </div>
+        <a href="{{ url_for('agent_analytics.api_productivity_report_csv') }}" class="btn btn-success"><i class="bi bi-download me-1"></i>Export Productivity CSV</a>
+    </div>
+
+    {% set k = summary.kpis %}
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-xl-2"><div class="card border-0 shadow-sm h-100"><div class="card-body p-3"><div class="text-muted small">Completion Rate</div><div class="fs-4 fw-bold text-success">{{ k.completion_rate }}%</div></div></div></div>
+        <div class="col-6 col-xl-2"><div class="card border-0 shadow-sm h-100"><div class="card-body p-3"><div class="text-muted small">Avg Latency</div><div class="fs-4 fw-bold text-info">{{ "%.0f"|format(k.avg_latency_ms) }}ms</div></div></div></div>
+        <div class="col-6 col-xl-2"><div class="card border-0 shadow-sm h-100"><div class="card-body p-3"><div class="text-muted small">Total AI Cost</div><div class="fs-4 fw-bold text-primary">${{ "%.2f"|format(k.total_cost_usd) }}</div></div></div></div>
+        <div class="col-6 col-xl-2"><div class="card border-0 shadow-sm h-100"><div class="card-body p-3"><div class="text-muted small">Cost / Task</div><div class="fs-4 fw-bold">${{ "%.4f"|format(k.cost_per_task_usd) }}</div></div></div></div>
+        <div class="col-6 col-xl-2"><div class="card border-0 shadow-sm h-100"><div class="card-body p-3"><div class="text-muted small">Hours Saved</div><div class="fs-4 fw-bold text-warning">{{ k.hours_saved }}h</div></div></div></div>
+        <div class="col-6 col-xl-2"><div class="card border-0 shadow-sm h-100"><div class="card-body p-3"><div class="text-muted small">Est. Net Savings</div><div class="fs-4 fw-bold text-success">${{ "{:,.0f}".format(k.net_savings_usd) }}</div></div></div></div>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-lg-6"><div class="card border-0 shadow-sm"><div class="card-header bg-white fw-bold">Tasks Completed by AI Agent</div><div class="card-body"><canvas id="chartTasks" height="190"></canvas></div></div></div>
+        <div class="col-lg-6"><div class="card border-0 shadow-sm"><div class="card-header bg-white fw-bold">Execution Cost (USD) by Department</div><div class="card-body"><canvas id="chartDeptCost" height="190"></canvas></div></div></div>
+        <div class="col-lg-6"><div class="card border-0 shadow-sm"><div class="card-header bg-white fw-bold">Avg Response Latency (ms) per Agent</div><div class="card-body"><canvas id="chartLatency" height="180"></canvas></div></div></div>
+        <div class="col-lg-6"><div class="card border-0 shadow-sm"><div class="card-header bg-white fw-bold">7-Day Execution Cost Trend (USD)</div><div class="card-body"><canvas id="chartTrend" height="180"></canvas></div></div></div>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-header bg-white fw-bold">Agent Productivity Leaderboard</div>
+        <div class="card-body p-0"><div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 small">
+                <thead class="table-light text-uppercase"><tr><th>Agent</th><th>Dept</th><th>Model</th><th>Completed</th><th>Escalated</th><th>Success %</th><th>Confidence</th><th>Latency</th><th>Spent / Budget</th></tr></thead>
+                <tbody>
+                    {% for a in summary.agents %}
+                    <tr>
+                        <td class="fw-bold">{{ a.name }}</td>
+                        <td><span class="badge bg-light text-dark border">{{ a.department_code }}</span></td>
+                        <td class="font-monospace">{{ a.model_name }}</td>
+                        <td>{{ a.tasks_completed }}</td>
+                        <td>{{ a.tasks_escalated }}</td>
+                        <td class="text-success fw-semibold">{{ a.success_rate }}%</td>
+                        <td>{{ a.avg_confidence }}%</td>
+                        <td>{{ "%.0f"|format(a.avg_latency_ms) }}ms</td>
+                        <td>${{ "%.2f"|format(a.cost_spent_usd) }} / ${{ "%.0f"|format(a.daily_budget_usd) }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div></div>
+    </div>
+</div>
+
+<script>
+const c = {{ summary.charts|tojson }};
+new Chart(document.getElementById('chartTasks'), {
+    type: 'bar', data: {labels: c.agent_labels, datasets: [{label: 'Tasks Completed', data: c.agent_tasks, backgroundColor: '#4f46e5', borderRadius: 6}]},
+    options: {responsive: true, plugins: {legend: {display: false}}}
+});
+new Chart(document.getElementById('chartDeptCost'), {
+    type: 'doughnut', data: {labels: c.dept_labels, datasets: [{data: c.dept_costs, backgroundColor: ['#10b981','#3b82f6','#f59e0b','#8b5cf6','#ef4444']}]},
+    options: {responsive: true}
+});
+new Chart(document.getElementById('chartLatency'), {
+    type: 'bar', data: {labels: c.agent_labels, datasets: [{label: 'Avg ms', data: c.agent_latency, backgroundColor: '#06b6d4', borderRadius: 6}]},
+    options: {responsive: true, plugins: {legend: {display: false}}}
+});
+new Chart(document.getElementById('chartTrend'), {
+    type: 'line', data: {labels: c.trend_labels, datasets: [{label: 'Daily Cost ($)', data: c.trend_costs, borderColor: '#10b981', backgroundColor: 'rgba(16,185,129,0.12)', fill: true, tension: 0.35}]},
+    options: {responsive: true}
+});
+</script>
+{% endblock %}

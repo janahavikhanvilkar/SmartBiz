@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+
+{% block title %}Access Denied (403) – SmartBiz Access Control{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-12 col-md-8 col-lg-6 text-center">
+            <div class="card border-0 shadow-lg rounded-4 p-4 p-md-5">
+                <div class="mb-4">
+                    <div class="d-inline-flex align-items-center justify-content-center bg-danger-subtle text-danger rounded-circle p-4 mb-3" style="width: 80px; height: 80px;">
+                        <i class="bi bi-shield-lock-fill fs-1"></i>
+                    </div>
+                    <h3 class="fw-bold text-dark mb-1">Access Restricted (403)</h3>
+                    <p class="text-muted small">Department Boundary & Access Control Enforcement</p>
+                </div>
+
+                <div class="alert alert-danger border-0 rounded-3 text-start small mb-4">
+                    <div class="d-flex align-items-start gap-2">
+                        <i class="bi bi-exclamation-octagon-fill fs-5 mt-1 text-danger"></i>
+                        <div>
+                            <div class="fw-bold">Unauthorized Department Resource</div>
+                            <div>You do not have permission to view or execute actions in this department workspace.</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card bg-light border-0 rounded-3 p-3 text-start mb-4 small">
+                    <div class="row g-2">
+                        <div class="col-6 text-muted">Your Role:</div>
+                        <div class="col-6 fw-bold text-dark text-capitalize">{{ user_role or session.get('role', 'User') }}</div>
+
+                        <div class="col-6 text-muted">Your Department:</div>
+                        <div class="col-6 fw-bold text-primary">{{ user_department or session.get('department_name', 'Unassigned') }}</div>
+
+                        <div class="col-6 text-muted">Required Department:</div>
+                        <div class="col-6 fw-bold text-danger">{{ required_departments | join(', ') if required_departments else 'Other Department' }}</div>
+                    </div>
+                </div>
+
+                <div class="d-flex flex-column flex-sm-row align-items-center justify-content-center gap-2">
+                    <a href="{{ url_for('dashboard.index') }}" class="btn btn-primary px-4 py-2 w-100 fw-semibold">
+                        <i class="bi bi-house-door-fill me-1"></i> Return to My Workspace
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

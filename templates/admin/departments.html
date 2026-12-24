@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+
+{% block title %}Department Structure – Admin Console – SmartBiz{% endblock %}
+
+{% block content %}
+<!-- HEADER -->
+<div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-4">
+    <div>
+        <div class="d-flex align-items-center gap-2 mb-1">
+            <span class="badge bg-primary px-2.5 py-1 rounded-pill fw-semibold">
+                <i class="bi bi-shield-lock me-1"></i> Admin Console
+            </span>
+            <span class="text-muted small">|</span>
+            <span class="text-muted small fw-semibold">Workspace Architecture</span>
+        </div>
+        <h3 class="fw-bold text-dark mb-0">Department & Sub-Department Management</h3>
+        <p class="text-muted small mb-0">Overview of the 5 organizational business units, 9 sub-departments, access control rules, and member distribution.</p>
+    </div>
+</div>
+
+<!-- DEPARTMENTS GRID -->
+<div class="row g-4">
+    {% for dept in departments %}
+    <div class="col-12 col-lg-6">
+        <div class="card border-0 shadow-xs rounded-4 h-100">
+            <div class="card-header bg-white border-0 py-3 px-4 d-flex align-items-center justify-content-between">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="avatar-circle bg-primary-subtle text-primary fw-bold rounded-3 d-flex align-items-center justify-content-center fs-4" style="width: 48px; height: 48px;">
+                        <i class="bi {% if dept.code == 'FINANCE' %}bi-cash-stack{% elif dept.code == 'HR' %}bi-people-fill{% elif dept.code == 'SALES' %}bi-graph-up-arrow{% elif dept.code == 'SUPPORT' %}bi-headset{% else %}bi-shield-shaded{% endif %}"></i>
+                    </div>
+                    <div>
+                        <h5 class="fw-bold text-dark mb-0">{{ dept.name }}</h5>
+                        <span class="badge bg-light text-muted border font-monospace small">CODE: {{ dept.code }}</span>
+                    </div>
+                </div>
+                <span class="badge bg-primary-subtle text-primary rounded-pill px-3 py-1.5 fw-semibold">
+                    {{ dept.users|length }} Members
+                </span>
+            </div>
+            <div class="card-body px-4 py-3">
+                <p class="text-muted small mb-3">{{ dept.description }}</p>
+                
+                <h6 class="fw-bold text-dark small text-uppercase mb-2">Sub-Departments ({{ dept.sub_departments|length }})</h6>
+                <div class="list-group list-group-flush mb-3">
+                    {% for sub in dept.sub_departments %}
+                    <div class="list-group-item px-0 py-2 border-0 d-flex align-items-center justify-content-between">
+                        <div class="d-flex align-items-center gap-2">
+                            <i class="bi bi-arrow-return-right text-muted"></i>
+                            <div>
+                                <span class="fw-semibold text-dark small">{{ sub.name }}</span>
+                                <div class="text-muted" style="font-size: 0.75rem;">{{ sub.description }}</div>
+                            </div>
+                        </div>
+                        <span class="badge bg-light text-muted border font-monospace" style="font-size: 0.7rem;">{{ sub.code }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <div class="d-flex align-items-center justify-content-between pt-2 border-top">
+                    <span class="text-muted small">Access URL:</span>
+                    <a href="{% if dept.code == 'FINANCE' %}{{ url_for('departments.finance_workspace') }}{% elif dept.code == 'HR' %}{{ url_for('departments.hr_workspace') }}{% elif dept.code == 'SALES' %}{{ url_for('departments.sales_workspace') }}{% elif dept.code == 'SUPPORT' %}{{ url_for('departments.support_workspace') }}{% else %}{{ url_for('departments.compliance_workspace') }}{% endif %}" class="btn btn-sm btn-outline-primary">
+                        Open Workspace <i class="bi bi-box-arrow-up-right ms-1"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

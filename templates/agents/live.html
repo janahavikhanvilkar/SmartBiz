@@ -1,0 +1,72 @@
+{% extends 'base.html' %}
+{% block title %}Live Activity Tracking – SmartBiz Enterprise{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-3">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h3 class="fw-bold mb-1"><i class="bi bi-activity text-success me-2"></i>Real-Time Multi-Agent Activity Stream</h3>
+            <p class="text-muted mb-0">Live telemetry across AI employees, inter-agent communications, and enterprise audit events.</p>
+        </div>
+        <span class="badge bg-success-subtle text-success px-3 py-2" id="liveBadge"><i class="bi bi-broadcast me-1"></i>LIVE • Auto-refresh 5s</span>
+    </div>
+
+    <div class="row g-3 mb-4" id="agentStatusStrip">
+        {% for a in agents %}
+        <div class="col-6 col-md-4 col-xl-2"><div class="card border-0 shadow-sm h-100"><div class="card-body p-2 text-center">
+            <div class="small fw-bold text-truncate">{{ a.name }}</div>
+            <span class="badge bg-{{ 'success' if a.status == 'Active' else 'secondary' }} my-1">{{ a.status }}</span>
+            <div class="text-muted" style="font-size:11px;">{{ a.tasks_completed }} tasks • {{ "%.0f"|format(a.avg_latency_ms or 0) }}ms</div>
+        </div></div></div>
+        {% endfor %}
+    </div>
+
+    <div class="row g-3">
+        <div class="col-lg-7"><div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-white fw-bold"><i class="bi bi-chat-square-text text-primary me-2"></i>Inter-Agent Message Bus</div>
+            <div class="card-body" style="max-height:520px;overflow-y:auto;" id="liveMessages">
+                {% for m in messages %}
+                <div class="border-start border-3 border-{{ 'danger' if m.message_type == 'alert' else ('info' if m.sender_type == 'tool' else 'primary') }} bg-light rounded p-2 mb-2 small">
+                    <div class="d-flex justify-content-between"><span class="fw-bold">{{ m.sender_name }} → {{ m.receiver_name }}</span><span class="text-muted">{{ m.created_at.strftime('%H:%M:%S') if m.created_at else '' }}</span></div>
+                    <div class="text-secondary">{{ m.content[:220] }}</div>
+                </div>
+                {% endfor %}
+            </div>
+        </div></div>
+        <div class="col-lg-5"><div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-white fw-bold"><i class="bi bi-shield-check text-success me-2"></i>System & Security Audit Feed</div>
+            <div class="card-body" style="max-height:520px;overflow-y:auto;" id="liveLogs">
+                {% for l in activities %}
+                <div class="border-bottom pb-2 mb-2 small">
+                    <div class="d-flex justify-content-between"><span class="fw-semibold">{{ l.action }}</span><span class="badge bg-{{ 'warning text-dark' if l.status == 'Warning' else 'light text-dark border' }}">{{ l.module }}</span></div>
+                    <div class="text-muted">{{ l.description }}</div>
+                </div>
+                {% endfor %}
+            </div>
+        </div></div>
+    </div>
+</div>
+<script>
+async function refreshLive() {
+    try {
+        const res = await fetch('/api/activity/live');
+        const d = await res.json();
+        if (!d.success) return;
+        document.getElementById('liveBadge').innerHTML = `<i class="bi bi-broadcast me-1"></i>LIVE • ${d.timestamp}`;
+        document.getElementById('liveMessages').innerHTML = d.messages.map(m => `
+            <div class="border-start border-3 border-${m.message_type === 'alert' ? 'danger' : (m.sender_type === 'tool' ? 'info' : 'primary')} bg-light rounded p-2 mb-2 small">
+                <div class="d-flex justify-content-between"><span class="fw-bold">${m.sender_name} → ${m.receiver_name}</span><span class="text-muted">${m.created_at}</span></div>
+                <div class="text-secondary">${m.content.slice(0, 220)}</div>
+            </div>
+        `).join('');
+        document.getElementById('liveLogs').innerHTML = d.activities.map(l => `
+            <div class="border-bottom pb-2 mb-2 small">
+                <div class="d-flex justify-content-between"><span class="fw-semibold">${l.action}</span><span class="badge bg-${l.status === 'Warning' ? 'warning text-dark' : 'light text-dark border'}">${l.module}</span></div>
+                <div class="text-muted">${l.description}</div>
+            </div>
+        `).join('');
+    } catch (e) {}
+}
+setInterval(refreshLive, 5000);
+</script>
+{% endblock %}

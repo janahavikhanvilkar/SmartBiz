@@ -1,0 +1,232 @@
+{% extends 'base.html' %}
+{% block title %}AI Agent Management – SmartBiz Enterprise{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+        <div>
+            <h3 class="fw-bold mb-1"><i class="bi bi-robot text-primary me-2"></i>AI Agent Management Console</h3>
+            <p class="text-muted mb-0">Create, govern, pause, and monitor specialized AI employees with least-privilege tool permissions and cost budgets.</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="{{ url_for('agents.task_board') }}" class="btn btn-outline-primary"><i class="bi bi-kanban me-1"></i>Task Orchestrator</a>
+            {% if user_role == 'ADMIN' %}
+            <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createAgentModal">
+                <i class="bi bi-plus-lg me-1"></i>Create AI Agent
+            </button>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- KPI Strip -->
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-xl-3"><div class="card border-0 shadow-sm h-100"><div class="card-body">
+            <div class="text-muted small text-uppercase fw-semibold">Total AI Employees</div>
+            <div class="fs-3 fw-bold mt-1">{{ summary.total }} <span class="badge bg-success-subtle text-success fs-6 ms-1">{{ summary.active }} Active</span></div>
+        </div></div></div>
+        <div class="col-6 col-xl-3"><div class="card border-0 shadow-sm h-100"><div class="card-body">
+            <div class="text-muted small text-uppercase fw-semibold">Tasks Completed</div>
+            <div class="fs-3 fw-bold mt-1 text-primary">{{ summary.tasks }}</div>
+        </div></div></div>
+        <div class="col-6 col-xl-3"><div class="card border-0 shadow-sm h-100"><div class="card-body">
+            <div class="text-muted small text-uppercase fw-semibold">Avg AI Confidence</div>
+            <div class="fs-3 fw-bold mt-1 text-info">{{ summary.avg_conf }}%</div>
+        </div></div></div>
+        <div class="col-6 col-xl-3"><div class="card border-0 shadow-sm h-100"><div class="card-body">
+            <div class="text-muted small text-uppercase fw-semibold">Total Spend (USD)</div>
+            <div class="fs-3 fw-bold mt-1 text-success">${{ "%.2f"|format(summary.cost) }}</div>
+        </div></div></div>
+    </div>
+
+    <!-- Agent Cards Grid -->
+    <div class="row g-3">
+        {% for agent in agents %}
+        {% set tools = agent.get_allowed_tools() %}
+        <div class="col-md-6 col-xl-4">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body d-flex flex-column">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <div class="d-flex align-items-center gap-2">
+                            <div class="rounded-3 bg-{{ agent.accent_color }}-subtle text-{{ agent.accent_color }} d-flex align-items-center justify-content-center" style="width:44px;height:44px;">
+                                <i class="bi {{ agent.avatar_icon }} fs-4"></i>
+                            </div>
+                            <div>
+                                <h6 class="fw-bold mb-0">{{ agent.name }}</h6>
+                                <div class="text-muted small">{{ agent.role_title }}</div>
+                            </div>
+                        </div>
+                        <span class="badge bg-{{ 'success' if agent.status == 'Active' else 'secondary' }}">{{ agent.status }}</span>
+                    </div>
+
+                    <p class="small text-secondary mb-3">{{ agent.description }}</p>
+
+                    <div class="row g-2 text-center bg-light rounded-3 p-2 mb-3 small">
+                        <div class="col-4"><div class="fw-bold">{{ agent.tasks_completed }}</div><div class="text-muted">Tasks</div></div>
+                        <div class="col-4"><div class="fw-bold">{{ "%.1f"|format(agent.avg_confidence) }}%</div><div class="text-muted">Conf.</div></div>
+                        <div class="col-4"><div class="fw-bold">${{ "%.2f"|format(agent.cost_spent_usd) }}</div><div class="text-muted">/ ${{ "%.0f"|format(agent.daily_budget_usd) }}</div></div>
+                    </div>
+
+                    <div class="mb-2 d-flex flex-wrap gap-1">
+                        <span class="badge bg-dark-subtle text-dark"><i class="bi bi-building me-1"></i>{{ agent.department_code }}</span>
+                        <span class="badge bg-info-subtle text-info"><i class="bi bi-cpu me-1"></i>{{ agent.model_name }}</span>
+                        <span class="badge bg-warning-subtle text-dark"><i class="bi bi-shield-lock me-1"></i>{{ agent.autonomy_level }}</span>
+                    </div>
+
+                    <div class="mb-3">
+                        <div class="text-muted" style="font-size:11px;text-transform:uppercase;font-weight:600;">Allowlisted Tools ({{ tools|length }})</div>
+                        <div class="d-flex flex-wrap gap-1 mt-1">
+                            {% for t in tools %}
+                            <span class="badge border bg-white text-secondary fw-normal" style="font-size:11px;">{{ t }}</span>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <div class="mt-auto d-flex gap-2">
+                        <button class="btn btn-sm btn-outline-secondary flex-fill" onclick="viewMemory({{ agent.id }}, '{{ agent.name }}')">
+                            <i class="bi bi-journal-text me-1"></i>Memory
+                        </button>
+                        <a href="{{ url_for('agents.task_board') }}?agent={{ agent.id }}" class="btn btn-sm btn-outline-primary flex-fill">
+                            <i class="bi bi-play-fill me-1"></i>Assign
+                        </a>
+                        {% if user_role == 'ADMIN' %}
+                        <button class="btn btn-sm btn-outline-{{ 'warning' if agent.status == 'Active' else 'success' }}" onclick="toggleAgent({{ agent.id }})" title="Pause/Resume">
+                            <i class="bi bi-{{ 'pause-fill' if agent.status == 'Active' else 'play-fill' }}"></i>
+                        </button>
+                        {% if not agent.is_builtin %}
+                        <button class="btn btn-sm btn-outline-danger" onclick="deleteAgent({{ agent.id }}, '{{ agent.name }}')" title="Delete">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                        {% endif %}
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- Create Agent Modal -->
+<div class="modal fade" id="createAgentModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold"><i class="bi bi-robot me-2 text-primary"></i>Create Specialized AI Agent</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row g-3">
+                    <div class="col-md-6"><label class="form-label fw-semibold">Agent Name</label><input id="agName" class="form-control" placeholder="e.g., Nova Legal AI"></div>
+                    <div class="col-md-6"><label class="form-label fw-semibold">Role Title</label><input id="agRole" class="form-control" placeholder="e.g., Contract Risk Reviewer"></div>
+                    <div class="col-md-4"><label class="form-label fw-semibold">Department</label>
+                        <select id="agDept" class="form-select">
+                            <option value="SUPPORT">SUPPORT</option><option value="FINANCE">FINANCE</option>
+                            <option value="HR">HR</option><option value="SALES">SALES</option><option value="COMPLIANCE">COMPLIANCE</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4"><label class="form-label fw-semibold">Specialty</label>
+                        <select id="agSpec" class="form-select">
+                            <option value="support">Support</option><option value="finance">Finance</option>
+                            <option value="research">Research</option><option value="hr">HR</option><option value="documents">Documents</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4"><label class="form-label fw-semibold">LLM Model</label>
+                        <select id="agModel" class="form-select">
+                            <option value="gemini-2.5-flash">gemini-2.5-flash</option>
+                            <option value="gemini-2.5-pro">gemini-2.5-pro</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6"><label class="form-label fw-semibold">Autonomy Level</label>
+                        <select id="agAuto" class="form-select">
+                            <option value="Supervised">Supervised (HITL on low confidence)</option>
+                            <option value="Autonomous">Autonomous</option>
+                            <option value="Manual">Manual Approval Always</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6"><label class="form-label fw-semibold">Daily Budget (USD)</label><input id="agBudget" type="number" class="form-control" value="20" min="1"></div>
+                    <div class="col-12"><label class="form-label fw-semibold">Description</label><input id="agDesc" class="form-control" placeholder="Brief summary of responsibilities..."></div>
+                    <div class="col-12"><label class="form-label fw-semibold">System Prompt</label><textarea id="agPrompt" class="form-control" rows="2" placeholder="Instructions, guardrails, and tone..."></textarea></div>
+                    <div class="col-12">
+                        <label class="form-label fw-semibold">Least-Privilege Tool Allowlist</label>
+                        <div class="row g-2">
+                            {% for t in available_tools %}
+                            <div class="col-md-4">
+                                <div class="form-check border rounded p-2 ps-4 bg-light">
+                                    <input class="form-check-input ag-tool-chk" type="checkbox" value="{{ t.name }}" id="tool_{{ t.name }}" {% if t.name == 'rag_search' %}checked{% endif %}>
+                                    <label class="form-check-label small" for="tool_{{ t.name }}">{{ t.label }} <span class="badge bg-{{ 'danger' if t.risk == 'High' else ('warning text-dark' if t.risk == 'Medium' else 'success') }}" style="font-size:9px;">{{ t.risk }}</span></label>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                <button class="btn btn-primary" onclick="createAgent()"><i class="bi bi-check-lg me-1"></i>Deploy AI Agent</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Memory Modal -->
+<div class="modal fade" id="memoryModal" tabindex="-1">
+    <div class="modal-dialog modal-lg"><div class="modal-content">
+        <div class="modal-header"><h5 class="modal-title fw-bold" id="memoryModalTitle">Agent Memory</h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body" id="memoryModalBody"><div class="text-center py-3 text-muted">Loading...</div></div>
+    </div></div>
+</div>
+
+<script>
+async function createAgent() {
+    const tools = [...document.querySelectorAll('.ag-tool-chk:checked')].map(el => el.value);
+    const res = await fetch('/api/agents', {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+            name: document.getElementById('agName').value,
+            role_title: document.getElementById('agRole').value,
+            department_code: document.getElementById('agDept').value,
+            specialty: document.getElementById('agSpec').value,
+            model_name: document.getElementById('agModel').value,
+            autonomy_level: document.getElementById('agAuto').value,
+            daily_budget_usd: document.getElementById('agBudget').value,
+            description: document.getElementById('agDesc').value,
+            system_prompt: document.getElementById('agPrompt').value,
+            allowed_tools: tools
+        })
+    });
+    const data = await res.json();
+    if (data.success) location.reload(); else alert(data.error || 'Failed to create agent');
+}
+async function toggleAgent(id) {
+    const res = await fetch(`/api/agents/${id}/toggle`, {method: 'POST'});
+    if ((await res.json()).success) location.reload();
+}
+async function deleteAgent(id, name) {
+    if (!confirm(`Delete custom AI agent "${name}"?`)) return;
+    const res = await fetch(`/api/agents/${id}`, {method: 'DELETE'});
+    const d = await res.json();
+    if (d.success) location.reload(); else alert(d.error);
+}
+async function viewMemory(id, name) {
+    document.getElementById('memoryModalTitle').innerText = `${name} — Persistent Memory`;
+    document.getElementById('memoryModalBody').innerHTML = '<div class="text-center py-3 text-muted">Loading memory records...</div>';
+    new bootstrap.Modal(document.getElementById('memoryModal')).show();
+    const res = await fetch(`/api/agents/${id}/memories`);
+    const data = await res.json();
+    if (!data.memories.length) {
+        document.getElementById('memoryModalBody').innerHTML = '<div class="text-muted text-center py-4">No memories recorded yet.</div>';
+        return;
+    }
+    document.getElementById('memoryModalBody').innerHTML = data.memories.map(m => `
+        <div class="border rounded p-2 mb-2 bg-light">
+            <div class="d-flex justify-content-between small mb-1">
+                <span class="fw-bold text-primary">${m.key}</span>
+                <span><span class="badge bg-secondary">${m.memory_type}</span> <span class="badge bg-info text-dark">Imp: ${m.importance}/10</span></span>
+            </div>
+            <div class="small">${m.content}</div>
+        </div>
+    `).join('');
+}
+</script>
+{% endblock %}

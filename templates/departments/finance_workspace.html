@@ -1,0 +1,381 @@
+{% extends "base.html" %}
+
+{% block title %}Finance & Accounting Workspace – SmartBiz{% endblock %}
+
+{% block content %}
+<!-- HEADER -->
+<div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-4">
+    <div>
+        <div class="d-flex align-items-center gap-2 mb-1">
+            <span class="badge bg-success-subtle text-success px-2.5 py-1 rounded-pill fw-semibold">
+                <i class="bi bi-cash-stack me-1"></i> Department Workspace
+            </span>
+            <span class="text-muted small">|</span>
+            <span class="text-muted small fw-semibold">Finance & Accounting</span>
+        </div>
+        <h3 class="fw-bold text-dark mb-0">Finance & Accounting Workspace</h3>
+        <p class="text-muted small mb-0">Manage Accounts Payable, invoice audits, employee expense claims, and billing reconciliations.</p>
+    </div>
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+        <a href="{{ url_for('invoices.index') }}" class="btn btn-primary btn-sm d-flex align-items-center gap-1 shadow-xs">
+            <i class="bi bi-cloud-arrow-up-fill"></i> Upload Invoice
+        </a>
+        <button type="button" class="btn btn-outline-success btn-sm d-flex align-items-center gap-1 shadow-xs" data-bs-toggle="modal" data-bs-target="#newExpenseModal">
+            <i class="bi bi-plus-circle"></i> New Expense Claim
+        </button>
+    </div>
+</div>
+
+<!-- SUB-DEPARTMENT FILTER TABS -->
+<div class="card border-0 shadow-xs rounded-3 mb-4 bg-light p-2">
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+        <a href="{{ url_for('departments.finance_workspace') }}" class="btn btn-sm {% if active_sub_dept == 'all' %}btn-primary text-white shadow-xs{% else %}btn-light text-dark{% endif %} rounded-pill px-3">
+            <i class="bi bi-grid-fill me-1"></i> All Operations
+        </a>
+        <a href="{{ url_for('departments.accounts_payable') }}" class="btn btn-sm {% if active_sub_dept == 'accounts_payable' %}btn-primary text-white shadow-xs{% else %}btn-light text-dark{% endif %} rounded-pill px-3">
+            <i class="bi bi-receipt me-1"></i> Accounts Payable
+        </a>
+        <a href="{{ url_for('departments.payroll_expenses') }}" class="btn btn-sm {% if active_sub_dept == 'payroll_expenses' %}btn-primary text-white shadow-xs{% else %}btn-light text-dark{% endif %} rounded-pill px-3">
+            <i class="bi bi-wallet2 me-1"></i> Payroll & Expenses
+        </a>
+    </div>
+</div>
+
+<!-- KPI CARDS -->
+<div class="row g-3 mb-4">
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="card stat-card border-0 shadow-xs rounded-3 h-100">
+            <div class="card-body p-3">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                    <span class="text-muted small fw-semibold text-uppercase">Total Processed Spend</span>
+                    <div class="stat-icon-badge bg-success-subtle text-success rounded-3">
+                        <i class="bi bi-currency-dollar"></i>
+                    </div>
+                </div>
+                <h3 class="fw-bold text-dark mb-1">${{ "{:,.2f}".format(total_spend or 0) }}</h3>
+                <span class="text-muted small">Validated across audited invoices</span>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="card stat-card border-0 shadow-xs rounded-3 h-100">
+            <div class="card-body p-3">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                    <span class="text-muted small fw-semibold text-uppercase">Accounts Payable Queue</span>
+                    <div class="stat-icon-badge bg-warning-subtle text-warning rounded-3">
+                        <i class="bi bi-receipt-cutoff"></i>
+                    </div>
+                </div>
+                <h3 class="fw-bold text-dark mb-1">{{ pending_invoices|length }}</h3>
+                <span class="text-muted small">Invoices pending verification</span>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="card stat-card border-0 shadow-xs rounded-3 h-100">
+            <div class="card-body p-3">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                    <span class="text-muted small fw-semibold text-uppercase">Pending Expenses</span>
+                    <div class="stat-icon-badge bg-primary-subtle text-primary rounded-3">
+                        <i class="bi bi-cash"></i>
+                    </div>
+                </div>
+                <h3 class="fw-bold text-dark mb-1">{{ pending_expenses|length }}</h3>
+                <span class="text-muted small">Claims awaiting approval</span>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="card stat-card border-0 shadow-xs rounded-3 h-100">
+            <div class="card-body p-3">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                    <span class="text-muted small fw-semibold text-uppercase">Cross-Routed Inquiries</span>
+                    <div class="stat-icon-badge bg-info-subtle text-info rounded-3">
+                        <i class="bi bi-arrow-left-right"></i>
+                    </div>
+                </div>
+                <h3 class="fw-bold text-dark mb-1">{{ routed_tickets|length }}</h3>
+                <span class="text-muted small">Billing issues routed from Support</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- SUB-DEPARTMENT 1: ACCOUNTS PAYABLE -->
+{% if active_sub_dept in ('all', 'accounts_payable') %}
+<div class="card border-0 shadow-xs rounded-3 mb-4">
+    <div class="card-header bg-white border-0 py-3 px-3 d-flex align-items-center justify-content-between">
+        <div class="d-flex align-items-center gap-2">
+            <div class="p-2 bg-success-subtle text-success rounded-3">
+                <i class="bi bi-receipt fs-5"></i>
+            </div>
+            <div>
+                <h5 class="fw-bold text-dark mb-0">Accounts Payable — Invoices</h5>
+                <p class="text-muted small mb-0">Automated invoice data extraction, vendor matching, and tax validation</p>
+            </div>
+        </div>
+        <a href="{{ url_for('invoices.index') }}" class="btn btn-outline-primary btn-sm">
+            View All Invoices <i class="bi bi-arrow-right ms-1"></i>
+        </a>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light small text-muted text-uppercase">
+                <tr>
+                    <th>Invoice #</th>
+                    <th>Vendor</th>
+                    <th>Billed To</th>
+                    <th>Due Date</th>
+                    <th>Amount</th>
+                    <th>AI Confidence</th>
+                    <th>Status</th>
+                    <th class="text-end">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for inv in invoices %}
+                <tr>
+                    <td>
+                        <a href="{{ url_for('invoices.detail', invoice_id=inv.id) }}" class="fw-bold text-decoration-none">
+                            {{ inv.invoice_number or ('INV-#' ~ inv.id) }}
+                        </a>
+                    </td>
+                    <td>
+                        <span class="fw-semibold text-dark">{{ inv.vendor or 'Unknown Vendor' }}</span>
+                    </td>
+                    <td><span class="text-muted small">{{ inv.customer_name or 'SmartBiz' }}</span></td>
+                    <td><span class="text-muted small">{{ inv.due_date or 'N/A' }}</span></td>
+                    <td>
+                        <span class="fw-bold text-dark">${{ "{:,.2f}".format(inv.total or 0) }}</span>
+                    </td>
+                    <td>
+                        <div class="d-flex align-items-center gap-2">
+                            <div class="progress flex-grow-1" style="height: 6px; width: 60px;">
+                                <div class="progress-bar {% if inv.confidence >= 80 %}bg-success{% elif inv.confidence >= 60 %}bg-warning{% else %}bg-danger{% endif %}" style="width: {{ inv.confidence }}%"></div>
+                            </div>
+                            <span class="small fw-semibold {% if inv.confidence >= 80 %}text-success{% elif inv.confidence >= 60 %}text-warning{% else %}text-danger{% endif %}">{{ inv.confidence }}%</span>
+                        </div>
+                    </td>
+                    <td>
+                        {% if inv.status == 'Processed' or inv.status == 'Approved' %}
+                        <span class="badge bg-success-subtle text-success px-2 py-1 rounded-pill small">{{ inv.status }}</span>
+                        {% elif inv.status == 'Needs Review' or inv.status == 'Pending' %}
+                        <span class="badge bg-warning-subtle text-warning px-2 py-1 rounded-pill small">{{ inv.status }}</span>
+                        {% else %}
+                        <span class="badge bg-secondary-subtle text-secondary px-2 py-1 rounded-pill small">{{ inv.status }}</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-end">
+                        <a href="{{ url_for('invoices.detail', invoice_id=inv.id) }}" class="btn btn-sm btn-outline-secondary">
+                            <i class="bi bi-eye"></i> Audit
+                        </a>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="8" class="text-center py-4 text-muted">No invoices found in Accounts Payable queue.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+
+<!-- SUB-DEPARTMENT 2: PAYROLL & EXPENSES -->
+{% if active_sub_dept in ('all', 'payroll_expenses') %}
+<div class="card border-0 shadow-xs rounded-3 mb-4">
+    <div class="card-header bg-white border-0 py-3 px-3 d-flex align-items-center justify-content-between">
+        <div class="d-flex align-items-center gap-2">
+            <div class="p-2 bg-primary-subtle text-primary rounded-3">
+                <i class="bi bi-wallet2 fs-5"></i>
+            </div>
+            <div>
+                <h5 class="fw-bold text-dark mb-0">Payroll & Expenses — Employee Claims</h5>
+                <p class="text-muted small mb-0">Employee reimbursement auditing, receipt validation, and payroll routing</p>
+            </div>
+        </div>
+        <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#newExpenseModal">
+            <i class="bi bi-plus-lg me-1"></i> Submit Claim
+        </button>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light small text-muted text-uppercase">
+                <tr>
+                    <th>Claim #</th>
+                    <th>Employee</th>
+                    <th>Department</th>
+                    <th>Category</th>
+                    <th>Amount</th>
+                    <th>Description</th>
+                    <th>Status</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for claim in expense_claims %}
+                <tr>
+                    <td class="fw-bold text-primary">{{ claim.claim_number }}</td>
+                    <td>
+                        <div class="fw-semibold text-dark">{{ claim.employee_name }}</div>
+                        <div class="text-muted small">{{ claim.employee_email }}</div>
+                    </td>
+                    <td><span class="badge bg-light text-dark border">{{ claim.department }}</span></td>
+                    <td><span class="text-muted small fw-semibold">{{ claim.category }}</span></td>
+                    <td class="fw-bold text-dark">${{ "{:,.2f}".format(claim.amount or 0) }}</td>
+                    <td><span class="text-muted small text-truncate d-inline-block" style="max-width: 250px;">{{ claim.description }}</span></td>
+                    <td>
+                        {% if claim.status == 'Approved' or claim.status == 'Reimbursed' %}
+                        <span class="badge bg-success-subtle text-success px-2 py-1 rounded-pill small">{{ claim.status }}</span>
+                        {% elif claim.status == 'Pending' %}
+                        <span class="badge bg-warning-subtle text-warning px-2 py-1 rounded-pill small">Pending Approval</span>
+                        {% else %}
+                        <span class="badge bg-danger-subtle text-danger px-2 py-1 rounded-pill small">{{ claim.status }}</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-end">
+                        {% if claim.status == 'Pending' %}
+                        <form action="{{ url_for('departments.update_expense_status', claim_id=claim.id) }}" method="POST" class="d-inline">
+                            <input type="hidden" name="status" value="Approved">
+                            <button type="submit" class="btn btn-sm btn-success px-2 py-1" title="Approve Claim">
+                                <i class="bi bi-check-lg"></i>
+                            </button>
+                        </form>
+                        <form action="{{ url_for('departments.update_expense_status', claim_id=claim.id) }}" method="POST" class="d-inline">
+                            <input type="hidden" name="status" value="Rejected">
+                            <button type="submit" class="btn btn-sm btn-outline-danger px-2 py-1 ms-1" title="Reject Claim">
+                                <i class="bi bi-x-lg"></i>
+                            </button>
+                        </form>
+                        {% else %}
+                        <span class="text-muted small">{{ claim.reviewer_name or 'Audited' }}</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="8" class="text-center py-4 text-muted">No expense claims currently logged.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+
+<!-- CROSS-DEPARTMENT ROUTED TICKETS -->
+{% if active_sub_dept == 'all' and routed_tickets %}
+<div class="card border-0 shadow-xs rounded-3 mb-4">
+    <div class="card-header bg-white border-0 py-3 px-3 d-flex align-items-center justify-content-between">
+        <div class="d-flex align-items-center gap-2">
+            <div class="p-2 bg-info-subtle text-info rounded-3">
+                <i class="bi bi-headset fs-5"></i>
+            </div>
+            <div>
+                <h5 class="fw-bold text-dark mb-0">Cross-Department Routing — Customer Support Escalations</h5>
+                <p class="text-muted small mb-0">Billing disputes and refund tickets automatically routed from Customer Support</p>
+            </div>
+        </div>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light small text-muted text-uppercase">
+                <tr>
+                    <th>Ticket #</th>
+                    <th>Customer</th>
+                    <th>Subject</th>
+                    <th>Priority</th>
+                    <th>Routing Status</th>
+                    <th>Created</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for t in routed_tickets %}
+                <tr>
+                    <td class="fw-bold text-primary">{{ t.ticket_number }}</td>
+                    <td>
+                        <div class="fw-semibold text-dark">{{ t.customer_name }}</div>
+                        <div class="text-muted small">{{ t.email }}</div>
+                    </td>
+                    <td>
+                        <div class="text-dark fw-semibold small">{{ t.subject }}</div>
+                        <div class="text-muted small text-truncate" style="max-width: 350px;">{{ t.description }}</div>
+                    </td>
+                    <td>
+                        <span class="badge {% if t.priority in ('High', 'Critical') %}bg-danger-subtle text-danger{% else %}bg-warning-subtle text-warning{% endif %} px-2 py-1 rounded-pill small">
+                            {{ t.priority }}
+                        </span>
+                    </td>
+                    <td>
+                        <span class="badge bg-info-subtle text-info px-2 py-1 rounded-pill small">
+                            <i class="bi bi-arrow-right-circle me-1"></i> {{ t.routing_status or 'Routed to Finance' }}
+                        </span>
+                    </td>
+                    <td><span class="text-muted small">{{ t.created_at.strftime('%Y-%m-%d') if t.created_at else '' }}</span></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+
+<!-- MODAL: NEW EXPENSE CLAIM -->
+<div class="modal fade" id="newExpenseModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content border-0 shadow-lg rounded-4">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="modal-title fw-bold">Submit Employee Expense Claim</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form action="{{ url_for('departments.create_expense_claim') }}" method="POST">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Employee Full Name</label>
+                        <input type="text" name="employee_name" class="form-control" placeholder="e.g. Sarah Jenkins" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Employee Email</label>
+                        <input type="email" name="employee_email" class="form-control" placeholder="employee@smartbiz.local" required>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold">Department</label>
+                            <select name="department" class="form-select">
+                                <option value="Finance & Accounting">Finance & Accounting</option>
+                                <option value="Sales & Business Development">Sales & Business Development</option>
+                                <option value="Human Resources (HR)">Human Resources (HR)</option>
+                                <option value="Customer Support & Service">Customer Support & Service</option>
+                                <option value="Operations & Compliance">Operations & Compliance</option>
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold">Expense Category</label>
+                            <select name="category" class="form-select">
+                                <option value="Software">Software / Tools</option>
+                                <option value="Travel">Travel & Lodging</option>
+                                <option value="Equipment">Hardware & Equipment</option>
+                                <option value="Meals">Client Entertainment</option>
+                                <option value="Other">Other</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Amount ($ USD)</label>
+                        <input type="number" step="0.01" name="amount" class="form-control" placeholder="250.00" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Expense Justification / Description</label>
+                        <textarea name="description" class="form-control" rows="3" placeholder="Provide business rationale for this expense..." required></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer border-0 pt-0">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary px-4">Submit Claim</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

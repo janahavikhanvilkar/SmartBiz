@@ -1,0 +1,304 @@
+{% extends "base.html" %}
+
+{% block title %}Customer Support & Service Workspace – SmartBiz{% endblock %}
+
+{% block content %}
+<!-- HEADER -->
+<div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-4">
+    <div>
+        <div class="d-flex align-items-center gap-2 mb-1">
+            <span class="badge bg-warning-subtle text-warning px-2.5 py-1 rounded-pill fw-semibold">
+                <i class="bi bi-headset me-1"></i> Department Workspace
+            </span>
+            <span class="text-muted small">|</span>
+            <span class="text-muted small fw-semibold">Customer Support & Service</span>
+        </div>
+        <h3 class="fw-bold text-dark mb-0">Customer Support & Service Workspace</h3>
+        <p class="text-muted small mb-0">Manage customer tickets, AI sentiment classification, automated response drafting, and cross-department routing.</p>
+    </div>
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+        <a href="{{ url_for('support.index') }}" class="btn btn-primary btn-sm d-flex align-items-center gap-1 shadow-xs">
+            <i class="bi bi-ticket-detailed-fill"></i> Support Desk
+        </a>
+        <button type="button" class="btn btn-outline-warning btn-sm d-flex align-items-center gap-1 shadow-xs text-dark" data-bs-toggle="modal" data-bs-target="#newFaqModal">
+            <i class="bi bi-book"></i> New FAQ Article
+        </button>
+    </div>
+</div>
+
+<!-- SUB-DEPARTMENT FILTER TABS -->
+<div class="card border-0 shadow-xs rounded-3 mb-4 bg-light p-2">
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+        <a href="{{ url_for('departments.support_workspace') }}" class="btn btn-sm {% if active_sub_dept == 'all' %}btn-primary text-white shadow-xs{% else %}btn-light text-dark{% endif %} rounded-pill px-3">
+            <i class="bi bi-grid-fill me-1"></i> All Support Operations
+        </a>
+        <a href="{{ url_for('departments.ticket_operations') }}" class="btn btn-sm {% if active_sub_dept == 'ticket_operations' %}btn-primary text-white shadow-xs{% else %}btn-light text-dark{% endif %} rounded-pill px-3">
+            <i class="bi bi-inboxes-fill me-1"></i> Ticket Operations
+        </a>
+        <a href="{{ url_for('departments.response_automation') }}" class="btn btn-sm {% if active_sub_dept == 'response_automation' %}btn-primary text-white shadow-xs{% else %}btn-light text-dark{% endif %} rounded-pill px-3">
+            <i class="bi bi-robot me-1"></i> Response Automation & FAQs
+        </a>
+    </div>
+</div>
+
+<!-- KPI CARDS -->
+<div class="row g-3 mb-4">
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="card stat-card border-0 shadow-xs rounded-3 h-100">
+            <div class="card-body p-3">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                    <span class="text-muted small fw-semibold text-uppercase">Total Ingested Tickets</span>
+                    <div class="stat-icon-badge bg-warning-subtle text-warning rounded-3">
+                        <i class="bi bi-headset"></i>
+                    </div>
+                </div>
+                <h3 class="fw-bold text-dark mb-1">{{ tickets|length }}</h3>
+                <span class="text-muted small">Total client inquiries logged</span>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="card stat-card border-0 shadow-xs rounded-3 h-100">
+            <div class="card-body p-3">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                    <span class="text-muted small fw-semibold text-uppercase">Active Ticket Queue</span>
+                    <div class="stat-icon-badge bg-primary-subtle text-primary rounded-3">
+                        <i class="bi bi-hourglass-split"></i>
+                    </div>
+                </div>
+                <h3 class="fw-bold text-dark mb-1">{{ open_tickets|length }}</h3>
+                <span class="text-muted small">Open and in-progress tickets</span>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="card stat-card border-0 shadow-xs rounded-3 h-100">
+            <div class="card-body p-3">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                    <span class="text-muted small fw-semibold text-uppercase">High Priority Escalations</span>
+                    <div class="stat-icon-badge bg-danger-subtle text-danger rounded-3">
+                        <i class="bi bi-exclamation-triangle-fill"></i>
+                    </div>
+                </div>
+                <h3 class="fw-bold text-dark mb-1">{{ critical_tickets|length }}</h3>
+                <span class="text-muted small">Requiring urgent escalation</span>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="card stat-card border-0 shadow-xs rounded-3 h-100">
+            <div class="card-body p-3">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                    <span class="text-muted small fw-semibold text-uppercase">Knowledge Base FAQs</span>
+                    <div class="stat-icon-badge bg-success-subtle text-success rounded-3">
+                        <i class="bi bi-book-fill"></i>
+                    </div>
+                </div>
+                <h3 class="fw-bold text-dark mb-1">{{ faqs|length }}</h3>
+                <span class="text-muted small">Articles used in AI auto-replies</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- SUB-DEPARTMENT 1: TICKET OPERATIONS -->
+{% if active_sub_dept in ('all', 'ticket_operations') %}
+<div class="card border-0 shadow-xs rounded-3 mb-4">
+    <div class="card-header bg-white border-0 py-3 px-3 d-flex align-items-center justify-content-between">
+        <div class="d-flex align-items-center gap-2">
+            <div class="p-2 bg-warning-subtle text-warning rounded-3">
+                <i class="bi bi-inboxes-fill fs-5"></i>
+            </div>
+            <div>
+                <h5 class="fw-bold text-dark mb-0">Ticket Operations — Customer Inquiries & Triage</h5>
+                <p class="text-muted small mb-0">NLP classification, sentiment detection, priority ranking, and cross-department routing</p>
+            </div>
+        </div>
+        <a href="{{ url_for('support.index') }}" class="btn btn-outline-primary btn-sm">
+            View Desk <i class="bi bi-arrow-right ms-1"></i>
+        </a>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light small text-muted text-uppercase">
+                <tr>
+                    <th>Ticket #</th>
+                    <th>Customer</th>
+                    <th>Subject & Summary</th>
+                    <th>Category</th>
+                    <th>Priority</th>
+                    <th>Routing / Status</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for t in tickets %}
+                <tr>
+                    <td><span class="fw-bold text-primary">{{ t.ticket_number }}</span></td>
+                    <td>
+                        <div class="fw-semibold text-dark">{{ t.customer_name }}</div>
+                        <div class="text-muted small">{{ t.email }}</div>
+                    </td>
+                    <td>
+                        <div class="text-dark fw-semibold small">{{ t.subject }}</div>
+                        <div class="text-muted small text-truncate" style="max-width: 300px;">{{ t.description }}</div>
+                    </td>
+                    <td><span class="badge bg-light text-dark border">{{ t.category }}</span></td>
+                    <td>
+                        <span class="badge {% if t.priority in ('High', 'Critical') %}bg-danger-subtle text-danger{% elif t.priority == 'Medium' %}bg-warning-subtle text-warning{% else %}bg-secondary-subtle text-secondary{% endif %} px-2 py-1 rounded-pill small">
+                            {{ t.priority }}
+                        </span>
+                    </td>
+                    <td>
+                        {% if 'Routed' in (t.routing_status or '') %}
+                        <span class="badge bg-info-subtle text-info px-2 py-1 rounded-pill small">
+                            <i class="bi bi-arrow-right-circle me-1"></i> {{ t.routing_status }}
+                        </span>
+                        {% else %}
+                        <span class="badge bg-light text-dark border px-2 py-1 rounded-pill small">Internal Support</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-end">
+                        <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#routeModal{{ t.id }}" title="Route to Another Department">
+                            <i class="bi bi-arrow-left-right"></i> Route
+                        </button>
+                    </td>
+                </tr>
+
+                <!-- ROUTE TICKET MODAL -->
+                <div class="modal fade" id="routeModal{{ t.id }}" tabindex="-1" aria-hidden="true">
+                    <div class="modal-dialog">
+                        <div class="modal-content border-0 shadow-lg rounded-4">
+                            <div class="modal-header border-0 pb-0">
+                                <h5 class="modal-title fw-bold">Cross-Department Routing — {{ t.ticket_number }}</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                            </div>
+                            <form action="{{ url_for('departments.route_support_ticket', ticket_id=t.id) }}" method="POST">
+                                <div class="modal-body">
+                                    <p class="small text-muted mb-3">Customer: <strong>{{ t.customer_name }}</strong> ({{ t.subject }})</p>
+                                    <div class="mb-3">
+                                        <label class="form-label small fw-semibold">Target Department</label>
+                                        <select name="target_department" class="form-select" required>
+                                            <option value="Finance & Accounting">Finance & Accounting (Billing/Refunds)</option>
+                                            <option value="Sales & Business Development">Sales & Business Development (Enterprise Deals)</option>
+                                            <option value="Human Resources (HR)">Human Resources (HR)</option>
+                                            <option value="Operations & Compliance">Operations & Compliance (Audit)</option>
+                                        </select>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label small fw-semibold">Sub-Department</label>
+                                        <input type="text" name="target_sub_department" class="form-control" placeholder="e.g. Accounts Payable" value="Accounts Payable">
+                                    </div>
+                                </div>
+                                <div class="modal-footer border-0 pt-0">
+                                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                                    <button type="submit" class="btn btn-primary px-4">Route Ticket</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+                {% else %}
+                <tr>
+                    <td colspan="7" class="text-center py-4 text-muted">No support tickets currently loaded.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+
+<!-- SUB-DEPARTMENT 2: RESPONSE AUTOMATION & FAQS -->
+{% if active_sub_dept in ('all', 'response_automation') %}
+<div class="card border-0 shadow-xs rounded-3 mb-4">
+    <div class="card-header bg-white border-0 py-3 px-3 d-flex align-items-center justify-content-between">
+        <div class="d-flex align-items-center gap-2">
+            <div class="p-2 bg-success-subtle text-success rounded-3">
+                <i class="bi bi-robot fs-5"></i>
+            </div>
+            <div>
+                <h5 class="fw-bold text-dark mb-0">Response Automation — Knowledge Base & AI Replies</h5>
+                <p class="text-muted small mb-0">Grounding sources and automated FAQ answers leveraged by the AI response generator</p>
+            </div>
+        </div>
+        <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#newFaqModal">
+            <i class="bi bi-plus-lg me-1"></i> Add FAQ Article
+        </button>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light small text-muted text-uppercase">
+                <tr>
+                    <th>Question / Topic</th>
+                    <th>Category</th>
+                    <th>Knowledge Base Answer</th>
+                    <th>Keywords</th>
+                    <th>AI Usage Count</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for faq in faqs %}
+                <tr>
+                    <td class="fw-bold text-dark">{{ faq.question }}</td>
+                    <td><span class="badge bg-light text-dark border">{{ faq.category }}</span></td>
+                    <td><span class="text-muted small text-truncate d-inline-block" style="max-width: 320px;">{{ faq.answer }}</span></td>
+                    <td><span class="text-muted small">{{ faq.keywords }}</span></td>
+                    <td><span class="badge bg-success-subtle text-success px-2 py-1 rounded-pill small">{{ faq.usage_count }} times</span></td>
+                    <td>
+                        <span class="badge bg-success-subtle text-success px-2 py-1 rounded-pill small">Active</span>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="6" class="text-center py-4 text-muted">No FAQ articles published.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+
+<!-- MODAL: NEW FAQ ARTICLE -->
+<div class="modal fade" id="newFaqModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content border-0 shadow-lg rounded-4">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="modal-title fw-bold">Publish Knowledge Base Article</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form action="{{ url_for('departments.create_faq_article') }}" method="POST">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Article Question / Query</label>
+                        <input type="text" name="question" class="form-control" placeholder="e.g. How do I configure webhook payloads?" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Category</label>
+                        <select name="category" class="form-select">
+                            <option value="Billing">Billing & Payments</option>
+                            <option value="Technical">Technical & APIs</option>
+                            <option value="Security & Access">Security & Authentication</option>
+                            <option value="General">General Inquiries</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Keywords (comma-separated)</label>
+                        <input type="text" name="keywords" class="form-control" placeholder="webhook, error 500, payload, integration">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Canonical Answer / Instructions</label>
+                        <textarea name="answer" class="form-control" rows="4" placeholder="Provide complete resolution instructions for the AI auto-reply engine..." required></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer border-0 pt-0">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary px-4">Publish Article</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

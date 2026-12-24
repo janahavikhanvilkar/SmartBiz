@@ -1,0 +1,376 @@
+{% extends "base.html" %}
+
+{% block title %}Invoice {{ invoice.invoice_number or invoice.id }} – SmartBiz AI Platform{% endblock %}
+
+{% block content %}
+<div class="mb-3">
+    <a href="{{ url_for('invoices.index') }}" class="btn btn-sm btn-link text-decoration-none ps-0">
+        <i class="bi bi-arrow-left"></i> Back to Invoices
+    </a>
+</div>
+
+<!-- TOP HEADER BANNER -->
+<div class="card border-0 shadow-xs rounded-3 mb-4 overflow-hidden">
+    <div class="card-body p-4 bg-white">
+        <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
+            <div>
+                <div class="d-flex align-items-center gap-2 mb-1">
+                    <h3 class="fw-bold text-dark mb-0">{{ invoice.invoice_number or ('Invoice #' ~ invoice.id) }}</h3>
+                    <span
+                        class="badge {% if invoice.status == 'Approved' %}bg-success text-white{% elif invoice.status == 'Processed' %}bg-primary text-white{% elif invoice.status == 'Needs Review' %}bg-warning text-dark{% elif invoice.status == 'Rejected' %}bg-danger text-white{% else %}bg-secondary text-white{% endif %} fs-6">
+                        {{ invoice.status }}
+                    </span>
+                </div>
+                <div class="text-muted small">
+                    Vendor: <strong class="text-dark">{{ invoice.vendor }}</strong> &bull; Uploaded: {{
+                    invoice.created_at.strftime('%B %d, %Y at %H:%M') if invoice.created_at else 'Recent' }}
+                </div>
+            </div>
+
+            <!-- Action & AI Confidence Meter -->
+            <div class="d-flex align-items-center gap-2">
+                <button type="button" class="btn btn-outline-primary btn-sm d-flex align-items-center gap-1.5 px-3 shadow-xs" onclick="askCopilotAboutInvoice({{ invoice.id }}, '{{ invoice.invoice_number or invoice.id }}')">
+                    <i class="bi bi-stars text-primary"></i> <span>Ask Gemini Copilot</span>
+                </button>
+                <div class="d-flex align-items-center gap-3 bg-light p-2.5 px-3 rounded-3 border">
+                    <div>
+                        <div class="small text-muted fw-semibold text-uppercase" style="font-size: 0.7rem;">AI Confidence
+                            Score</div>
+                        <div
+                            class="h4 fw-bold {% if invoice.confidence >= 80 %}text-success{% elif invoice.confidence >= 60 %}text-warning{% else %}text-danger{% endif %} mb-0">
+                            {{ invoice.confidence }}%
+                        </div>
+                    </div>
+                    <div class="progress" style="width: 80px; height: 10px;">
+                        <div class="progress-bar {% if invoice.confidence >= 80 %}bg-success{% elif invoice.confidence >= 60 %}bg-warning{% else %}bg-danger{% endif %}"
+                            role="progressbar" style="width: {{ invoice.confidence }}%"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if hitl_task %}
+<div
+    class="alert alert-warning border-0 shadow-xs rounded-3 p-3 mb-4 d-flex align-items-center justify-content-between">
+    <div class="d-flex align-items-center gap-2">
+        <i class="bi bi-shield-exclamation fs-4 text-warning"></i>
+        <div>
+            <div class="fw-bold text-dark">This invoice requires Human-in-the-Loop (HITL) Verification</div>
+            <div class="small text-muted">Flagged Reason: {{ hitl_task.reason }}</div>
+        </div>
+    </div>
+    <a href="{{ url_for('hitl.index') }}" class="btn btn-sm btn-dark">
+        Go to HITL Queue <i class="bi bi-arrow-right"></i>
+    </a>
+</div>
+{% endif %}
+
+<div class="row g-4">
+    <!-- LEFT COLUMN: EDITABLE EXTRACTED FIELDS -->
+    <div class="col-12 col-lg-7">
+        <div class="card border-0 shadow-xs rounded-3 h-100">
+            <div class="card-header bg-white border-bottom py-3 d-flex align-items-center justify-content-between">
+                <h6 class="fw-bold text-dark mb-0"><i class="bi bi-pencil-square text-primary me-2"></i> Extracted
+                    Invoice Information (Editable)</h6>
+                <span class="badge bg-light text-muted small">Department: {{ invoice.assigned_department }}</span>
+            </div>
+            <div class="card-body p-4">
+                <form action="{{ url_for('invoices.update', invoice_id=invoice.id) }}" method="POST">
+                    <div class="row g-3">
+                        <div class="col-12 col-md-6">
+                            <label class="form-label small fw-semibold text-muted">Vendor Name</label>
+                            <input type="text" name="vendor" class="form-control" value="{{ invoice.vendor or '' }}"
+                                required>
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <label class="form-label small fw-semibold text-muted">Invoice Number</label>
+                            <input type="text" name="invoice_number" class="form-control"
+                                value="{{ invoice.invoice_number or '' }}" required>
+                        </div>
+
+                        <div class="col-12 col-md-6">
+                            <label class="form-label small fw-semibold text-muted">Customer / Billed To</label>
+                            <input type="text" name="customer_name" class="form-control"
+                                value="{{ invoice.customer_name or '' }}">
+                        </div>
+                        <div class="col-12 col-md-3">
+                            <label class="form-label small fw-semibold text-muted">Invoice Date</label>
+                            <input type="text" name="invoice_date" class="form-control"
+                                value="{{ invoice.invoice_date or '' }}">
+                        </div>
+                        <div class="col-12 col-md-3">
+                            <label class="form-label small fw-semibold text-muted">Due Date</label>
+                            <input type="text" name="due_date" class="form-control"
+                                value="{{ invoice.due_date or '' }}">
+                        </div>
+
+                        <div class="col-12 col-md-4">
+                            <label class="form-label small fw-semibold text-muted">Subtotal</label>
+                            <div class="input-group">
+                                <span class="input-group-text currency-symbol">$</span>
+                                <input type="number" step="0.01" name="subtotal" id="invSubtotal" class="form-control"
+                                    value="{{ invoice.subtotal }}" onchange="recalculateTotal()">
+                            </div>
+                        </div>
+                        <div class="col-12 col-md-4">
+                            <label class="form-label small fw-semibold text-muted">Tax / GST</label>
+                            <div class="input-group">
+                                <span class="input-group-text currency-symbol">$</span>
+                                <input type="number" step="0.01" name="tax" id="invTax" class="form-control"
+                                    value="{{ invoice.tax }}" onchange="recalculateTotal()">
+                            </div>
+                        </div>
+                        <div class="col-12 col-md-4">
+                            <label class="form-label small fw-semibold text-muted">Total Amount</label>
+                            <div class="input-group">
+                                <span class="input-group-text currency-symbol">$</span>
+                                <input type="number" step="0.01" name="total" id="invTotal"
+                                    class="form-control fw-bold text-dark" value="{{ invoice.total }}">
+                            </div>
+                        </div>
+
+                        <div class="col-12 col-md-6">
+                            <label class="form-label small fw-semibold text-muted">Currency</label>
+                            <select name="currency" id="currencySelect" class="form-select">
+                                <option value="USD" {% if invoice.currency=='USD' %}selected{% endif %}>USD ($)</option>
+                                <option value="EUR" {% if invoice.currency=='EUR' %}selected{% endif %}>EUR (€)</option>
+                                <option value="GBP" {% if invoice.currency=='GBP' %}selected{% endif %}>GBP (£)</option>
+                                <option value="INR" {% if invoice.currency=='INR' %}selected{% endif %}>INR (₹)</option>
+                            </select>
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <label class="form-label small fw-semibold text-muted">Status</label>
+                            <select name="status" class="form-select">
+                                <option value="Uploaded" {% if invoice.status=='Uploaded' %}selected{% endif %}>Uploaded
+                                </option>
+                                <option value="Processing" {% if invoice.status=='Processing' %}selected{% endif %}>
+                                    Processing</option>
+                                <option value="Processed" {% if invoice.status=='Processed' %}selected{% endif %}>
+                                    Processed</option>
+                                <option value="Needs Review" {% if invoice.status=='Needs Review' %}selected{% endif %}>
+                                    Needs Review</option>
+                                <option value="Approved" {% if invoice.status=='Approved' %}selected{% endif %}>Approved
+                                </option>
+                                <option value="Rejected" {% if invoice.status=='Rejected' %}selected{% endif %}>Rejected
+                                </option>
+                            </select>
+                        </div>
+
+                        <div class="col-12">
+                            <label class="form-label small fw-semibold text-muted">Payment Information & Terms</label>
+                            <input type="text" name="payment_info" class="form-control"
+                                value="{{ invoice.payment_info or '' }}">
+                        </div>
+                    </div>
+
+                    <div class="d-flex align-items-center justify-content-between mt-4 pt-3 border-top">
+                        <button type="submit" class="btn btn-primary btn-sm px-3">
+                            <i class="bi bi-save me-1"></i> Save Changes
+                        </button>
+
+                        <div class="d-flex align-items-center gap-2">
+                            <button type="button" class="btn btn-outline-danger btn-sm" data-bs-toggle="modal"
+                                data-bs-target="#rejectInvoiceModal">
+                                <i class="bi bi-x-circle"></i> Reject
+                            </button>
+                            <form action="{{ url_for('invoices.approve', invoice_id=invoice.id) }}" method="POST"
+                                class="d-inline">
+                                <button type="submit" class="btn btn-success btn-sm px-3">
+                                    <i class="bi bi-check-circle"></i> Approve Invoice
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        {% set ext_data = invoice.get_extracted_json() %}
+        {% if ext_data and (ext_data.get('line_items') or ext_data.get('cgst') or ext_data.get('tcs')) %}
+        <div class="card border-0 shadow-xs rounded-3 mt-4">
+            <div class="card-header bg-white border-bottom py-3 d-flex align-items-center justify-content-between">
+                <h6 class="fw-bold text-dark mb-0"><i class="bi bi-list-check text-primary me-2"></i> Line Items & Tax Breakdown</h6>
+                <span class="badge bg-primary-subtle text-primary">Gemini Verified</span>
+            </div>
+            <div class="card-body p-0">
+                {% if ext_data.get('cgst') or ext_data.get('sgst') or ext_data.get('tcs') %}
+                <div class="p-3 bg-light border-bottom">
+                    <div class="row g-2 small">
+                        <div class="col-6 col-md-3">
+                            <span class="text-muted d-block" style="font-size: 0.72rem;">Taxable Value</span>
+                            <span class="fw-bold text-dark">{{ invoice.currency }} {{ "%.2f"|format(ext_data.get('subtotal', invoice.subtotal) or 0) }}</span>
+                        </div>
+                        {% if ext_data.get('cgst') %}
+                        <div class="col-6 col-md-3">
+                            <span class="text-muted d-block" style="font-size: 0.72rem;">CGST</span>
+                            <span class="fw-bold text-primary">{{ invoice.currency }} {{ "%.2f"|format(ext_data.get('cgst') or 0) }}</span>
+                        </div>
+                        {% endif %}
+                        {% if ext_data.get('sgst') %}
+                        <div class="col-6 col-md-3">
+                            <span class="text-muted d-block" style="font-size: 0.72rem;">SGST</span>
+                            <span class="fw-bold text-primary">{{ invoice.currency }} {{ "%.2f"|format(ext_data.get('sgst') or 0) }}</span>
+                        </div>
+                        {% endif %}
+                        {% if ext_data.get('tcs') %}
+                        <div class="col-6 col-md-3">
+                            <span class="text-muted d-block" style="font-size: 0.72rem;">TCS</span>
+                            <span class="fw-bold text-warning">{{ invoice.currency }} {{ "%.2f"|format(ext_data.get('tcs') or 0) }}</span>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endif %}
+
+                {% if ext_data.get('line_items') %}
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover align-middle mb-0">
+                        <thead class="bg-light text-muted small">
+                            <tr>
+                                <th class="ps-3">Description</th>
+                                <th class="text-center">Qty</th>
+                                <th class="text-end">Unit Price</th>
+                                <th class="pe-3 text-end">Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody class="small">
+                            {% for item in ext_data.get('line_items', []) %}
+                            <tr>
+                                <td class="ps-3 fw-medium text-dark">
+                                    {{ item.get('description', '-') }}
+                                    {% if item.get('hsn_sac') %}<span class="badge bg-light text-muted font-monospace ms-1" style="font-size: 0.68rem;">HSN: {{ item.get('hsn_sac') }}</span>{% endif %}
+                                </td>
+                                <td class="text-center">{{ item.get('quantity') if item.get('quantity') is not none else '-' }}</td>
+                                <td class="text-end">{{ ("%.2f"|format(item.get('unit_price'))) if item.get('unit_price') is not none else '-' }}</td>
+                                <td class="pe-3 text-end fw-bold text-dark">{{ ("%.2f"|format(item.get('amount'))) if item.get('amount') is not none else '-' }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- RIGHT COLUMN: VALIDATION AUDIT & RAW TEXT -->
+    <div class="col-12 col-lg-5">
+        <!-- Validation Flags Card -->
+        <div class="card border-0 shadow-xs rounded-3 mb-4">
+            <div class="card-header bg-white border-bottom py-3">
+                <h6 class="fw-bold text-dark mb-0"><i class="bi bi-shield-check text-success me-2"></i> AI Validation
+                    Checks</h6>
+            </div>
+            <div class="card-body p-3">
+                {% set flags = invoice.get_validation_json() %}
+                {% if flags %}
+                <ul class="list-group list-group-flush small">
+                    {% for flag in flags %}
+                    <li class="list-group-item px-0 d-flex align-items-start gap-2 border-0">
+                        {% if 'Discrepancy' in flag or 'Error' in flag or 'Alert' in flag or 'Duplicate' in flag %}
+                        <i class="bi bi-exclamation-triangle-fill text-danger fs-6 mt-1"></i>
+                        <span class="text-danger fw-semibold">{{ flag }}</span>
+                        {% elif 'Warning' in flag %}
+                        <i class="bi bi-exclamation-circle-fill text-warning fs-6 mt-1"></i>
+                        <span class="text-warning">{{ flag }}</span>
+                        {% else %}
+                        <i class="bi bi-check-circle-fill text-success fs-6 mt-1"></i>
+                        <span class="text-success">{{ flag }}</span>
+                        {% endif %}
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% else %}
+                <div class="text-muted small">No validation flags registered.</div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Raw Text / OCR Preview Card -->
+        <div class="card border-0 shadow-xs rounded-3">
+            <div class="card-header bg-white border-bottom py-3 d-flex align-items-center justify-content-between">
+                <h6 class="fw-bold text-dark mb-0"><i class="bi bi-file-text text-muted me-2"></i> Extracted Raw Text
+                </h6>
+                <span class="badge bg-light text-muted font-monospace small">{{ invoice.file_type or 'txt' }}</span>
+            </div>
+            <div class="card-body p-3">
+                <pre class="bg-light p-3 rounded-3 font-monospace small text-dark border overflow-auto"
+                    style="max-height: 280px; white-space: pre-wrap;">{{ invoice.raw_text or 'No raw text available.' }}</pre>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- REJECT MODAL -->
+<div class="modal fade" id="rejectInvoiceModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-4">
+            <div class="modal-header border-bottom p-3">
+                <h5 class="modal-title fw-bold text-danger"><i class="bi bi-x-circle me-2"></i> Reject Invoice</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form action="{{ url_for('invoices.reject', invoice_id=invoice.id) }}" method="POST">
+                <div class="modal-body p-4">
+                    <p class="small text-muted mb-3">Please specify the reason for rejecting this invoice. This will be
+                        recorded in the audit log.</p>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Rejection Reason</label>
+                        <textarea name="rejection_reason" class="form-control" rows="3" required
+                            placeholder="e.g. Duplicate charge, vendor unverified, calculation mismatch..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer border-top p-3">
+                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-sm btn-danger px-3">Confirm Rejection</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    function recalculateTotal() {
+        const sub = parseFloat(document.getElementById('invSubtotal').value) || 0;
+        const tax = parseFloat(document.getElementById('invTax').value) || 0;
+        document.getElementById('invTotal').value = (sub + tax).toFixed(2);
+    }
+    function updateCurrencySymbol() {
+        const currency = document.getElementById('currencySelect').value;
+
+        const symbols = {
+            USD: '$',
+            EUR: '€',
+            GBP: '£',
+            INR: '₹'
+        };
+
+        const symbol = symbols[currency] || '$';
+
+        document.querySelectorAll('.currency-symbol').forEach(function (element) {
+            element.textContent = symbol;
+        });
+    }
+    document.getElementById('currencySelect').addEventListener('change', updateCurrencySymbol);
+    document.addEventListener('DOMContentLoaded', updateCurrencySymbol);
+
+    function askCopilotAboutInvoice(invoiceId, invoiceNumber) {
+        if (typeof window.openCopilotWithDocument === 'function') {
+            window.openCopilotWithDocument('invoice', invoiceId, `Invoice #${invoiceNumber}`);
+        } else if (typeof window.toggleSmartBizAiDrawer === 'function') {
+            window.toggleSmartBizAiDrawer();
+            const input = document.getElementById('smartbizAiInput');
+            if (input) {
+                input.value = `Explain and summarize this invoice (${invoiceNumber}) and verify its tax calculations.`;
+                if (typeof window.sendSmartBizAiMessage === 'function') {
+                    window.sendSmartBizAiMessage();
+                }
+            }
+        }
+    }
+</script>
+{% endblock %}

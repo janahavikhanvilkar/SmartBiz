@@ -1,0 +1,238 @@
+{% extends "base.html" %}
+
+{% block title %}User Management – Admin Console – SmartBiz{% endblock %}
+
+{% block content %}
+<!-- HEADER -->
+<div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-4">
+    <div>
+        <div class="d-flex align-items-center gap-2 mb-1">
+            <span class="badge bg-primary px-2.5 py-1 rounded-pill fw-semibold">
+                <i class="bi bi-shield-lock me-1"></i> Admin Console
+            </span>
+            <span class="text-muted small">|</span>
+            <span class="text-muted small fw-semibold">User Access Control</span>
+        </div>
+        <h3 class="fw-bold text-dark mb-0">User Management</h3>
+        <p class="text-muted small mb-0">Manage platform users, assign department workspaces, assign sub-departments, and control active credentials.</p>
+    </div>
+    <div>
+        <button type="button" class="btn btn-primary btn-sm d-flex align-items-center gap-1 shadow-xs" data-bs-toggle="modal" data-bs-target="#createUserModal">
+            <i class="bi bi-person-plus-fill"></i> Create New User
+        </button>
+    </div>
+</div>
+
+<!-- USERS TABLE -->
+<div class="card border-0 shadow-xs rounded-3 mb-4">
+    <div class="card-header bg-white border-0 py-3 px-3 d-flex align-items-center justify-content-between">
+        <h5 class="fw-bold text-dark mb-0">Registered Users ({{ users|length }})</h5>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light small text-muted text-uppercase">
+                <tr>
+                    <th>User</th>
+                    <th>Role</th>
+                    <th>Department</th>
+                    <th>Sub-Department</th>
+                    <th>Status</th>
+                    <th>Last Active</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for u in users %}
+                <tr>
+                    <td>
+                        <div class="d-flex align-items-center gap-2">
+                            <div class="avatar-circle bg-primary-subtle text-primary fw-bold rounded-circle d-flex align-items-center justify-content-center" style="width: 36px; height: 36px;">
+                                {{ u.name[0]|upper }}
+                            </div>
+                            <div>
+                                <div class="fw-bold text-dark">{{ u.name }}</div>
+                                <div class="text-muted small">{{ u.email }}</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td>
+                        {% if u.role == 'ADMIN' %}
+                        <span class="badge bg-dark text-white px-2.5 py-1 rounded-pill small">ADMIN</span>
+                        {% elif u.role == 'FINANCE' %}
+                        <span class="badge bg-success-subtle text-success px-2.5 py-1 rounded-pill small">FINANCE</span>
+                        {% elif u.role == 'HR' %}
+                        <span class="badge bg-info-subtle text-info px-2.5 py-1 rounded-pill small">HR</span>
+                        {% elif u.role == 'SALES' %}
+                        <span class="badge bg-primary-subtle text-primary px-2.5 py-1 rounded-pill small">SALES</span>
+                        {% elif u.role == 'SUPPORT' %}
+                        <span class="badge bg-warning-subtle text-warning px-2.5 py-1 rounded-pill small">SUPPORT</span>
+                        {% elif u.role == 'COMPLIANCE' %}
+                        <span class="badge bg-danger-subtle text-danger px-2.5 py-1 rounded-pill small">COMPLIANCE</span>
+                        {% else %}
+                        <span class="badge bg-secondary-subtle text-secondary px-2.5 py-1 rounded-pill small">{{ u.role }}</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <span class="fw-semibold text-dark small">{{ u.department_name }}</span>
+                    </td>
+                    <td>
+                        <span class="text-muted small">{{ u.sub_department_name }}</span>
+                    </td>
+                    <td>
+                        {% if u.is_active %}
+                        <span class="badge bg-success-subtle text-success px-2 py-1 rounded-pill small">
+                            <i class="bi bi-check-circle-fill me-1"></i> Active
+                        </span>
+                        {% else %}
+                        <span class="badge bg-danger-subtle text-danger px-2 py-1 rounded-pill small">
+                            <i class="bi bi-slash-circle me-1"></i> Inactive
+                        </span>
+                        {% endif %}
+                    </td>
+                    <td><span class="text-muted small">{{ u.created_at.strftime('%Y-%m-%d') if u.created_at else '' }}</span></td>
+                    <td class="text-end">
+                        <div class="d-flex align-items-center justify-content-end gap-1">
+                            <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#editUserModal{{ u.id }}" title="Edit User">
+                                <i class="bi bi-pencil"></i>
+                            </button>
+                            <form action="{{ url_for('departments.admin_toggle_user_status', user_id=u.id) }}" method="POST" class="d-inline">
+                                <button type="submit" class="btn btn-sm {% if u.is_active %}btn-outline-danger{% else %}btn-outline-success{% endif %}" title="Toggle Active Status">
+                                    <i class="bi {% if u.is_active %}bi-toggle-on text-success{% else %}bi-toggle-off text-danger{% endif %} fs-6"></i>
+                                </button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+
+                <!-- EDIT USER MODAL -->
+                <div class="modal fade" id="editUserModal{{ u.id }}" tabindex="-1" aria-hidden="true">
+                    <div class="modal-dialog">
+                        <div class="modal-content border-0 shadow-lg rounded-4">
+                            <div class="modal-header border-0 pb-0">
+                                <h5 class="modal-title fw-bold">Edit User — {{ u.name }}</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                            </div>
+                            <form action="{{ url_for('departments.admin_edit_user', user_id=u.id) }}" method="POST">
+                                <div class="modal-body">
+                                    <div class="mb-3">
+                                        <label class="form-label small fw-semibold">Full Name</label>
+                                        <input type="text" name="name" class="form-control" value="{{ u.name }}" required>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label small fw-semibold">Email Address</label>
+                                        <input type="email" name="email" class="form-control" value="{{ u.email }}" required>
+                                    </div>
+                                    <div class="row g-2 mb-3">
+                                        <div class="col-6">
+                                            <label class="form-label small fw-semibold">Role</label>
+                                            <select name="role" class="form-select" required>
+                                                <option value="ADMIN" {% if u.role == 'ADMIN' %}selected{% endif %}>ADMIN</option>
+                                                <option value="FINANCE" {% if u.role == 'FINANCE' %}selected{% endif %}>FINANCE</option>
+                                                <option value="HR" {% if u.role == 'HR' %}selected{% endif %}>HR</option>
+                                                <option value="SALES" {% if u.role == 'SALES' %}selected{% endif %}>SALES</option>
+                                                <option value="SUPPORT" {% if u.role == 'SUPPORT' %}selected{% endif %}>SUPPORT</option>
+                                                <option value="COMPLIANCE" {% if u.role == 'COMPLIANCE' %}selected{% endif %}>COMPLIANCE</option>
+                                            </select>
+                                        </div>
+                                        <div class="col-6">
+                                            <label class="form-label small fw-semibold">Department</label>
+                                            <select name="department_id" class="form-select">
+                                                <option value="">None (Global Admin)</option>
+                                                {% for dept in departments %}
+                                                <option value="{{ dept.id }}" {% if u.department_id == dept.id %}selected{% endif %}>{{ dept.name }}</option>
+                                                {% endfor %}
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label small fw-semibold">Sub-Department</label>
+                                        <select name="sub_department_id" class="form-select">
+                                            <option value="">None (All Department Sub-Units)</option>
+                                            {% for sub in sub_departments %}
+                                            <option value="{{ sub.id }}" {% if u.sub_department_id == sub.id %}selected{% endif %}>{{ sub.name }} ({{ sub.department.code }})</option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label small fw-semibold">New Password (leave blank to keep current)</label>
+                                        <input type="password" name="password" class="form-control" placeholder="••••••••">
+                                    </div>
+                                </div>
+                                <div class="modal-footer border-0 pt-0">
+                                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                                    <button type="submit" class="btn btn-primary px-4">Save Changes</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- CREATE USER MODAL -->
+<div class="modal fade" id="createUserModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content border-0 shadow-lg rounded-4">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="modal-title fw-bold">Provision New User Account</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form action="{{ url_for('departments.admin_create_user') }}" method="POST">
+
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Full Name</label>
+                        <input type="text" name="name" class="form-control" placeholder="e.g. Alex Morgan" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Email Address</label>
+                        <input type="email" name="email" class="form-control" placeholder="alex@smartbiz.local" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Initial Password</label>
+                        <input type="password" name="password" class="form-control" placeholder="smartbiz123" value="smartbiz123" required>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold">Role</label>
+                            <select name="role" class="form-select" required>
+                                <option value="ADMIN">ADMIN</option>
+                                <option value="FINANCE" selected>FINANCE</option>
+                                <option value="HR">HR</option>
+                                <option value="SALES">SALES</option>
+                                <option value="SUPPORT">SUPPORT</option>
+                                <option value="COMPLIANCE">COMPLIANCE</option>
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold">Assigned Department</label>
+                            <select name="department_id" class="form-select">
+                                <option value="">None (Global Admin)</option>
+                                {% for dept in departments %}
+                                <option value="{{ dept.id }}">{{ dept.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Sub-Department</label>
+                        <select name="sub_department_id" class="form-select">
+                            <option value="">None (All Department Sub-Units)</option>
+                            {% for sub in sub_departments %}
+                            <option value="{{ sub.id }}">{{ sub.name }} ({{ sub.department.code }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer border-0 pt-0">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary px-4">Create User</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

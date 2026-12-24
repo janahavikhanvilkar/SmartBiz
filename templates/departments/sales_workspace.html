@@ -1,0 +1,300 @@
+{% extends "base.html" %}
+
+{% block title %}Sales & Business Development Workspace – SmartBiz{% endblock %}
+
+{% block content %}
+<!-- HEADER -->
+<div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-4">
+    <div>
+        <div class="d-flex align-items-center gap-2 mb-1">
+            <span class="badge bg-primary-subtle text-primary px-2.5 py-1 rounded-pill fw-semibold">
+                <i class="bi bi-graph-up-arrow me-1"></i> Department Workspace
+            </span>
+            <span class="text-muted small">|</span>
+            <span class="text-muted small fw-semibold">Sales & Business Development</span>
+        </div>
+        <h3 class="fw-bold text-dark mb-0">Sales & Business Development Workspace</h3>
+        <p class="text-muted small mb-0">Manage inbound lead scoring, CRM qualification, enterprise proposals, and contract operations.</p>
+    </div>
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+        <a href="{{ url_for('leads.index') }}" class="btn btn-primary btn-sm d-flex align-items-center gap-1 shadow-xs">
+            <i class="bi bi-lightning-charge-fill"></i> Score New Lead
+        </a>
+        <button type="button" class="btn btn-outline-primary btn-sm d-flex align-items-center gap-1 shadow-xs" data-bs-toggle="modal" data-bs-target="#newProposalModal">
+            <i class="bi bi-file-earmark-plus"></i> New Contract Proposal
+        </button>
+    </div>
+</div>
+
+<!-- SUB-DEPARTMENT FILTER TABS -->
+<div class="card border-0 shadow-xs rounded-3 mb-4 bg-light p-2">
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+        <a href="{{ url_for('departments.sales_workspace') }}" class="btn btn-sm {% if active_sub_dept == 'all' %}btn-primary text-white shadow-xs{% else %}btn-light text-dark{% endif %} rounded-pill px-3">
+            <i class="bi bi-grid-fill me-1"></i> All Sales Operations
+        </a>
+        <a href="{{ url_for('departments.lead_management') }}" class="btn btn-sm {% if active_sub_dept == 'lead_management' %}btn-primary text-white shadow-xs{% else %}btn-light text-dark{% endif %} rounded-pill px-3">
+            <i class="bi bi-person-lines-fill me-1"></i> Lead Management
+        </a>
+        <a href="{{ url_for('departments.contract_operations') }}" class="btn btn-sm {% if active_sub_dept == 'contract_operations' %}btn-primary text-white shadow-xs{% else %}btn-light text-dark{% endif %} rounded-pill px-3">
+            <i class="bi bi-file-earmark-text me-1"></i> Contract Operations
+        </a>
+    </div>
+</div>
+
+<!-- KPI CARDS -->
+<div class="row g-3 mb-4">
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="card stat-card border-0 shadow-xs rounded-3 h-100">
+            <div class="card-body p-3">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                    <span class="text-muted small fw-semibold text-uppercase">Total Pipeline Value</span>
+                    <div class="stat-icon-badge bg-primary-subtle text-primary rounded-3">
+                        <i class="bi bi-cash-coin"></i>
+                    </div>
+                </div>
+                <h3 class="fw-bold text-dark mb-1">${{ "{:,.2f}".format(total_pipeline or 0) }}</h3>
+                <span class="text-muted small">Cumulative active lead budgets</span>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="card stat-card border-0 shadow-xs rounded-3 h-100">
+            <div class="card-body p-3">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                    <span class="text-muted small fw-semibold text-uppercase">HOT Priority Leads</span>
+                    <div class="stat-icon-badge bg-danger-subtle text-danger rounded-3">
+                        <i class="bi bi-fire"></i>
+                    </div>
+                </div>
+                <h3 class="fw-bold text-dark mb-1">{{ hot_leads|length }}</h3>
+                <span class="text-muted small">High-intent enterprise opportunities</span>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="card stat-card border-0 shadow-xs rounded-3 h-100">
+            <div class="card-body p-3">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                    <span class="text-muted small fw-semibold text-uppercase">Contract Proposals</span>
+                    <div class="stat-icon-badge bg-success-subtle text-success rounded-3">
+                        <i class="bi bi-file-earmark-check"></i>
+                    </div>
+                </div>
+                <h3 class="fw-bold text-dark mb-1">{{ proposals|length }}</h3>
+                <span class="text-muted small">Enterprise agreements in pipeline</span>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="card stat-card border-0 shadow-xs rounded-3 h-100">
+            <div class="card-body p-3">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                    <span class="text-muted small fw-semibold text-uppercase">Contract Value</span>
+                    <div class="stat-icon-badge bg-warning-subtle text-warning rounded-3">
+                        <i class="bi bi-briefcase-fill"></i>
+                    </div>
+                </div>
+                <h3 class="fw-bold text-dark mb-1">${{ "{:,.2f}".format(total_contract_value or 0) }}</h3>
+                <span class="text-muted small">Value across active contracts</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- SUB-DEPARTMENT 1: LEAD MANAGEMENT -->
+{% if active_sub_dept in ('all', 'lead_management') %}
+<div class="card border-0 shadow-xs rounded-3 mb-4">
+    <div class="card-header bg-white border-0 py-3 px-3 d-flex align-items-center justify-content-between">
+        <div class="d-flex align-items-center gap-2">
+            <div class="p-2 bg-primary-subtle text-primary rounded-3">
+                <i class="bi bi-person-lines-fill fs-5"></i>
+            </div>
+            <div>
+                <h5 class="fw-bold text-dark mb-0">Lead Management — Inbound Lead Scoring & Routing</h5>
+                <p class="text-muted small mb-0">AI intent qualification, revenue potential estimation, and automated outreach suggestions</p>
+            </div>
+        </div>
+        <a href="{{ url_for('leads.index') }}" class="btn btn-outline-primary btn-sm">
+            Lead Engine <i class="bi bi-arrow-right ms-1"></i>
+        </a>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light small text-muted text-uppercase">
+                <tr>
+                    <th>Prospect</th>
+                    <th>Company</th>
+                    <th>Industry</th>
+                    <th>Budget</th>
+                    <th>AI Score</th>
+                    <th>Category</th>
+                    <th>Recommended Action</th>
+                    <th class="text-end">Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for lead in leads %}
+                <tr>
+                    <td>
+                        <div class="fw-bold text-dark">{{ lead.name }}</div>
+                        <div class="text-muted small">{{ lead.email }}</div>
+                    </td>
+                    <td>
+                        <div class="fw-semibold text-dark">{{ lead.company }}</div>
+                        <div class="text-muted small">{{ lead.company_size }} emp</div>
+                    </td>
+                    <td><span class="text-muted small">{{ lead.industry }}</span></td>
+                    <td><span class="fw-bold text-dark">${{ "{:,.2f}".format(lead.budget or 0) }}</span></td>
+                    <td>
+                        <div class="d-flex align-items-center gap-2">
+                            <div class="progress flex-grow-1" style="height: 6px; width: 50px;">
+                                <div class="progress-bar {% if lead.score >= 80 %}bg-danger{% elif lead.score >= 60 %}bg-warning{% else %}bg-secondary{% endif %}" style="width: {{ lead.score }}%"></div>
+                            </div>
+                            <span class="small fw-bold {% if lead.score >= 80 %}text-danger{% elif lead.score >= 60 %}text-warning{% else %}text-secondary{% endif %}">{{ lead.score }}</span>
+                        </div>
+                    </td>
+                    <td>
+                        {% if lead.category == 'HOT' %}
+                        <span class="badge bg-danger-subtle text-danger px-2.5 py-1 rounded-pill small fw-bold"><i class="bi bi-fire me-1"></i> HOT</span>
+                        {% elif lead.category == 'WARM' %}
+                        <span class="badge bg-warning-subtle text-warning px-2.5 py-1 rounded-pill small fw-bold">WARM</span>
+                        {% else %}
+                        <span class="badge bg-secondary-subtle text-secondary px-2.5 py-1 rounded-pill small">COLD</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <span class="text-muted small text-truncate d-inline-block" style="max-width: 250px;" title="{{ lead.recommended_action }}">
+                            {{ lead.recommended_action }}
+                        </span>
+                    </td>
+                    <td class="text-end">
+                        <span class="badge bg-light text-dark border px-2 py-1 rounded-pill small">{{ lead.status }}</span>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="8" class="text-center py-4 text-muted">No sales leads currently in queue.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+
+<!-- SUB-DEPARTMENT 2: CONTRACT OPERATIONS -->
+{% if active_sub_dept in ('all', 'contract_operations') %}
+<div class="card border-0 shadow-xs rounded-3 mb-4">
+    <div class="card-header bg-white border-0 py-3 px-3 d-flex align-items-center justify-content-between">
+        <div class="d-flex align-items-center gap-2">
+            <div class="p-2 bg-success-subtle text-success rounded-3">
+                <i class="bi bi-file-earmark-text fs-5"></i>
+            </div>
+            <div>
+                <h5 class="fw-bold text-dark mb-0">Contract Operations — Proposals & Master Services Agreements</h5>
+                <p class="text-muted small mb-0">Enterprise agreement drafting, contract value tracking, and legal approval status</p>
+            </div>
+        </div>
+        <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#newProposalModal">
+            <i class="bi bi-plus-lg me-1"></i> Add Proposal
+        </button>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light small text-muted text-uppercase">
+                <tr>
+                    <th>Proposal #</th>
+                    <th>Client</th>
+                    <th>Contract Type</th>
+                    <th>Value</th>
+                    <th>Effective Term</th>
+                    <th>Key Terms</th>
+                    <th>Status</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in proposals %}
+                <tr>
+                    <td class="fw-bold text-primary">{{ p.proposal_number }}</td>
+                    <td><span class="fw-semibold text-dark">{{ p.client_name }}</span></td>
+                    <td><span class="badge bg-light text-dark border">{{ p.contract_type }}</span></td>
+                    <td><span class="fw-bold text-dark">${{ "{:,.2f}".format(p.value or 0) }}</span></td>
+                    <td><span class="text-muted small">{{ p.effective_date }} to {{ p.expiration_date }}</span></td>
+                    <td><span class="text-muted small text-truncate d-inline-block" style="max-width: 250px;" title="{{ p.key_terms }}">{{ p.key_terms }}</span></td>
+                    <td>
+                        {% if p.status == 'Approved' or p.status == 'Signed' %}
+                        <span class="badge bg-success-subtle text-success px-2 py-1 rounded-pill small">{{ p.status }}</span>
+                        {% elif p.status == 'In Review' %}
+                        <span class="badge bg-warning-subtle text-warning px-2 py-1 rounded-pill small">In Legal Review</span>
+                        {% else %}
+                        <span class="badge bg-secondary-subtle text-secondary px-2 py-1 rounded-pill small">{{ p.status }}</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-end">
+                        {% if p.status == 'In Review' %}
+                        <form action="{{ url_for('departments.update_contract_status', contract_id=p.id) }}" method="POST" class="d-inline">
+                            <input type="hidden" name="status" value="Approved">
+                            <button type="submit" class="btn btn-sm btn-success px-2 py-1" title="Approve Proposal">
+                                <i class="bi bi-check-lg"></i> Approve
+                            </button>
+                        </form>
+                        {% else %}
+                        <span class="text-muted small">{{ p.status }}</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="8" class="text-center py-4 text-muted">No contract proposals currently active.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+
+<!-- MODAL: NEW CONTRACT PROPOSAL -->
+<div class="modal fade" id="newProposalModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content border-0 shadow-lg rounded-4">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="modal-title fw-bold">Submit Contract Proposal</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form action="{{ url_for('departments.create_contract_proposal') }}" method="POST">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Client / Company Name</label>
+                        <input type="text" name="client_name" class="form-control" placeholder="e.g. Acme Financial Group" required>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold">Contract Type</label>
+                            <select name="contract_type" class="form-select">
+                                <option value="Enterprise SaaS Agreement">Enterprise SaaS Agreement</option>
+                                <option value="Annual Master Services Agreement">Annual Master Services Agreement</option>
+                                <option value="Custom AI Integration SLA">Custom AI Integration SLA</option>
+                                <option value="Pilot Evaluation Contract">Pilot Evaluation Contract</option>
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold">Contract Value ($ USD)</label>
+                            <input type="number" step="0.01" name="value" class="form-control" placeholder="50000.00" required>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Key Terms & Deliverables</label>
+                        <textarea name="key_terms" class="form-control" rows="3" placeholder="SLA uptime, API limits, support tier, compliance mandates..." required></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer border-0 pt-0">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary px-4">Submit for Review</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

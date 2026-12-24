@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}SmartBiz – AI-Powered Business Process Automation{% endblock %}</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    {% block extra_head %}{% endblock %}
+</head>
+<body class="bg-light">
+
+<div class="app-wrapper d-flex">
+    <!-- SIDEBAR -->
+    <aside class="sidebar d-flex flex-column flex-shrink-0" id="appSidebar">
+        <div class="sidebar-brand d-flex align-items-center justify-content-between p-3 border-bottom border-secondary border-opacity-25">
+            <a href="{{ url_for('dashboard.index') }}" class="d-flex align-items-center text-decoration-none text-white gap-2">
+                <div class="brand-icon-box bg-gradient-primary rounded-3 d-flex align-items-center justify-content-center text-white">
+                    <i class="bi bi-cpu-fill fs-5"></i>
+                </div>
+                <div>
+                    <div class="brand-title fw-bold text-white tracking-tight">Smart<span class="text-primary-gradient">Biz</span></div>
+                    <div class="brand-subtitle text-muted-sidebar small">AI Process Automation</div>
+                </div>
+            </a>
+            <button class="btn btn-sm btn-link text-white-50 d-lg-none" id="sidebarCloseBtn">
+                <i class="bi bi-x-lg"></i>
+            </button>
+        </div>
+
+        <!-- Navigation Menu -->
+        <div class="sidebar-nav flex-grow-1 overflow-auto py-3">
+            {% if user_role == 'ADMIN' %}
+                <!-- ================= ADMIN NAVIGATION ================= -->
+                <div class="px-3 mb-2 text-uppercase text-muted-sidebar small fw-semibold tracking-wider">Executive Overview</div>
+                <ul class="nav nav-pills flex-column px-2 gap-1 mb-3">
+                    <li class="nav-item">
+                        <a href="{{ url_for('dashboard.index', overview='true') }}" class="nav-link {% if request.endpoint == 'dashboard.index' and request.args.get('overview') %}active{% endif %}">
+                            <i class="bi bi-speedometer2 me-2"></i> Executive Dashboard
+                        </a>
+                    </li>
+                </ul>
+
+                <div class="px-3 mb-2 text-uppercase text-muted-sidebar small fw-semibold tracking-wider">Department Workspaces</div>
+                <ul class="nav nav-pills flex-column px-2 gap-1 mb-3">
+                    <li class="nav-item">
+                        <a href="{{ url_for('departments.finance_workspace') }}" class="nav-link {% if 'finance' in request.path %}active{% endif %}">
+                            <i class="bi bi-cash-stack me-2 text-success"></i> Finance & Accounting
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="{{ url_for('departments.hr_workspace') }}" class="nav-link {% if '/hr' in request.path %}active{% endif %}">
+                            <i class="bi bi-people-fill me-2 text-info"></i> Human Resources (HR)
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="{{ url_for('departments.sales_workspace') }}" class="nav-link {% if '/sales' in request.path %}active{% endif %}">
+                            <i class="bi bi-graph-up-arrow me-2 text-primary"></i> Sales & Business Dev
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="{{ url_for('departments.support_workspace') }}" class="nav-link {% if 'support' in request.path %}active{% endif %}">
+                            <i class="bi bi-headset me-2 text-warning"></i> Customer Support & Service
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="{{ url_for('departments.compliance_workspace') }}" class="nav-link {% if 'compliance' in request.path %}active{% endif %}">
+                            <i class="bi bi-shield-shaded me-2 text-danger"></i> Operations & Compliance
+                        </a>
+                    </li>
+                </ul>
+
+                <div class="px-3 mb-2 text-uppercase text-muted-sidebar small fw-semibold tracking-wider">System Administration</div>
+                <ul class="nav nav-pills flex-column px-2 gap-1 mb-3">
+                    <li class="nav-item">
+                        <a href="{{ url_for('departments.admin_users') }}" class="nav-link {% if 'admin/users' in request.path %}active{% endif %}">
+                            <i class="bi bi-people me-2"></i> User Access Control
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="{{ url_for('departments.admin_departments') }}" class="nav-link {% if 'admin/departments' in request.path %}active{% endif %}">
+                            <i class="bi bi-diagram-3 me-2"></i> Department Architecture
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="{{ url_for('hitl.index') }}" class="nav-link d-flex justify-content-between align-items-center {% if 'hitl' in request.endpoint %}active{% endif %}">
+                            <span><i class="bi bi-shield-check me-2"></i> HITL Verification</span>
+                            <span class="badge rounded-pill bg-warning text-dark px-2 hitl-badge-counter">{{ pending_hitl_count }}</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="{{ url_for('analytics.index') }}" class="nav-link {% if 'analytics' in request.endpoint %}active{% endif %}">
+                            <i class="bi bi-bar-chart-line-fill me-2"></i> Global Analytics
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="{{ url_for('workflows.index') }}" class="nav-link {% if 'workflows' in request.endpoint %}active{% endif %}">
+                            <i class="bi bi-bezier2 me-2"></i> Automated Workflows
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="{{ url_for('settings.index') }}" class="nav-link {% if 'settings' in request.endpoint %}active{% endif %}">
+                            <i class="bi bi-gear-fill me-2"></i> System Settings
+                        </a>
+                    </li>
+                </ul>
+
+            {% elif user_role == 'FINANCE' %}
+                <!-- ================= FINANCE NAVIGATION ================= -->
+                <div class="px-3 mb-2 text-uppercase text-muted-sidebar small fw-semibold tracking-wider">Finance & Accounting</div>
+                <ul class="nav nav-pills flex-column px-2 gap-1 mb-3">
+                    <li class="nav-item">
+                        <a href="{{ url_for('departments.finance_workspace') }}" class="nav-link {% if request.endpoint == 'departments.finance_workspace' %}active{% endif %}">
+                            <i class="bi bi-grid-1x2-fill me-2"></i> Finance Workspace
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="{{ url_for('departments.accounts_payable') }}" class="nav-link {% if request.endpoint == 'departments.accounts_payable' or 'invoices' in request.endpoint %}active{% endif %}">
+                            <i class="bi bi-receipt me-2"></i> Accounts Payable (AP)
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="{{ url_for('departments.payroll_expenses') }}" class="nav-link {% if request.endpoint == 'departments.payroll_expenses' %}active{% endif %}">
+                            <i class="bi bi-wallet2 me-2"></i> Payroll & Expenses
+                        </a>
+                    </li>
+                </ul>
+
+                <div class="px-3 mb-2 text-uppercase text-muted-sidebar small fw-semibold tracking-wider">Department Tools</div>
+                <ul class="nav nav-pills flex-column px-2 gap-1 mb-3">
+                    <li class="nav-item">
+                        <a href="{{ url_for('departments.department_tasks') }}" class="nav-link {% if request.endpoint == 'departments.department_tasks' %}active{% endif %}">
+                            <i class="bi bi-list-task me-2"></i> Tasks Queue
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="{{ url_for('departments.department_activity') }}" class="nav-link {% if request.endpoint == 'departments.department_activity' %}active{% endif %}">
+                            <i class="bi bi-clock-history me-2"></i> Activity Log
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="{{ url_for('departments.department_notifications') }}" class="nav-link {% if request.endpoint == 'departments.department_notifications' %}active{% endif %}">
+                            <i class="bi bi-bell me-2"></i> Notifications
+                        </a>
+                    </li>
+                </ul>
+
+            {% elif user_role == 'HR' %}
+                <!-- ================= HR NAVIGATION ================= -->
+                <div class="px-3 mb-2 text-uppercase text-muted-sidebar small fw-semibold tracking-wider">Human Resources</div>
+                <ul class="nav nav-pills flex-column px-2 gap-1 mb-3">
+                    <li class="nav-item">
+                        <a href="{{ url_for('departments.hr_workspace') }}" class="nav-link {% if request.endpoint == 'departments.hr_workspace' %}active{% endif %}">
+                            <i class="bi bi-grid-1x2-fill me-2"></i> HR Workspace
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="{{ url_for('departments.talent_acquisition') }}" class="nav-link {% if request.endpoint == 'departments.talent_acquisition' or 'resumes' in request.endpoint %}active{% endif %}">
+                            <i class="bi bi-person-badge me-2"></i> Talent Acquisition
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="{{ url_for('departments.onboarding_offboarding') }}" class="nav-link {% if request.endpoint == 'departments.onboarding_offboarding' %}active{% endif %}">
+                            <i class="bi bi-person-lines-fill me-2"></i> Onboarding & Offboarding
+                        </a>
+                    </li>
+                </ul>
+
+                <div class="px-3 mb-2 text-uppercase text-muted-sidebar small fw-semibold tracking-wider">Department Tools</div>
+                <ul class="nav nav-pills flex-column px-2 gap-1 mb-3">
+                    <li class="nav-item">
+                        <a href="{{ url_for('departments.department_tasks') }}" class="nav-link {% if request.endpoint == 'departments.department_tasks' %}active{% endif %}">
+                            <i class="bi bi-list-task me-2"></i> Tasks Queue
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="{{ url_for('departments.department_activity') }}" class="nav-link {% if request.endpoint == 'departments.department_activity' %}active{% endif %}">
+                            <i class="bi bi-clock-history me-2"></i> Activity Log
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="{{ url_for('departments.department_notifications') }}" class="nav-link {% if request.endpoint == 'departments.department_notifications' %}active{% endif %}">
+                            <i class="bi bi-bell me-2"></i> Notifications
+                        </a>
+                    </li>
+                </ul>
+
+            {% elif user_role == 'SALES' %}
+                <!-- ================= SALES NAVIGATION ================= -->
+                <div class="px-3 mb-2 text-uppercase text-muted-sidebar small fw-semibold tracking-wider">Sales & Business Dev</div>
+                <ul class="nav nav-pills flex-column px-2 gap-1 mb-3">
+                    <li class="nav-item">
+                        <a href="{{ url_for('departments.sales_workspace') }}" class="nav-link {% if request.endpoint == 'departments.sales_workspace' %}active{% endif %}">
+                            <i class="bi bi-grid-1x2-fill me-2"></i> Sales Workspace
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="{{ url_for('departments.lead_management') }}" class="nav-link {% if request.endpoint == 'departments.lead_management' or 'leads' in request.endpoint %}active{% endif %}">
+                            <i class="bi bi-bullseye me-2"></i> Lead Management
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="{{ url_for('departments.contract_operations') }}" class="nav-link {% if request.endpoint == 'departments.contract_operations' %}active{% endif %}">
+                            <i class="bi bi-file-earmark-text me-2"></i> Contract Operations
+                        </a>
+                    </li>
+                </ul>
+
+                <div class="px-3 mb-2 text-uppercase text-muted-sidebar small fw-semibold tracking-wider">Department Tools</div>
+                <ul class="nav nav-pills flex-column px-2 gap-1 mb-3">
+                    <li class="nav-item">
+                        <a href="{{ url_for('departments.department_tasks') }}" class="nav-link {% if request.endpoint == 'departments.department_tasks' %}active{% endif %}">
+                            <i class="bi bi-list-task me-2"></i> Tasks Queue
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="{{ url_for('departments.department_activity') }}" class="nav-link {% if request.endpoint == 'departments.department_activity' %}active{% endif %}">
+                            <i class="bi bi-clock-history me-2"></i> Activity Log
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="{{ url_for('departments.department_notifications') }}" class="nav-link {% if request.endpoint == 'departments.department_notifications' %}active{% endif %}">
+                            <i class="bi bi-bell me-2"></i> Notifications
+                        </a>
+                    </li>
+                </ul>
+
+            {% elif user_role == 'SUPPORT' %}
+                <!-- ================= SUPPORT NAVIGATION ================= -->
+                <div class="px-3 mb-2 text-uppercase text-muted-sidebar small fw-semibold tracking-wider">Customer Support & Service</div>
+                <ul class="nav nav-pills flex-column px-2 gap-1 mb-3">
+                    <li class="nav-item">
+                        <a href="{{ url_for('departments.support_workspace') }}" class="nav-link {% if request.endpoint == 'departments.support_workspace' %}active{% endif %}">
+                            <i class="bi bi-grid-1x2-fill me-2"></i> Support Workspace
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="{{ url_for('departments.ticket_operations') }}" class="nav-link {% if request.endpoint == 'departments.ticket_operations' or 'support.index' in request.endpoint %}active{% endif %}">
+                            <i class="bi bi-ticket-detailed-fill me-2"></i> Ticket Operations
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="{{ url_for('departments.response_automation') }}" class="nav-link {% if request.endpoint == 'departments.response_automation' %}active{% endif %}">
+                            <i class="bi bi-robot me-2"></i> Response Automation
+                        </a>
+                    </li>
+                </ul>
+
+                <div class="px-3 mb-2 text-uppercase text-muted-sidebar small fw-semibold tracking-wider">Department Tools</div>
+                <ul class="nav nav-pills flex-column px-2 gap-1 mb-3">
+                    <li class="nav-item">
+                        <a href="{{ url_for('departments.department_tasks') }}" class="nav-link {% if request.endpoint == 'departments.department_tasks' %}active{% endif %}">
+                            <i class="bi bi-list-task me-2"></i> Tasks Queue
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="{{ url_for('departments.department_activity') }}" class="nav-link {% if request.endpoint == 'departments.department_activity' %}active{% endif %}">
+                            <i class="bi bi-clock-history me-2"></i> Activity Log
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="{{ url_for('departments.department_notifications') }}" class="nav-link {% if request.endpoint == 'departments.department_notifications' %}active{% endif %}">
+                            <i class="bi bi-bell me-2"></i> Notifications
+                        </a>
+                    </li>
+                </ul>
+
+            {% elif user_role == 'COMPLIANCE' %}
+                <!-- ================= COMPLIANCE NAVIGATION ================= -->
+                <div class="px-3 mb-2 text-uppercase text-muted-sidebar small fw-semibold tracking-wider">Operations & Compliance</div>
+                <ul class="nav nav-pills flex-column px-2 gap-1 mb-3">
+                    <li class="nav-item">
+                        <a href="{{ url_for('departments.compliance_workspace') }}" class="nav-link {% if request.endpoint == 'departments.compliance_workspace' %}active{% endif %}">
+                            <i class="bi bi-grid-1x2-fill me-2"></i> Compliance Workspace
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="{{ url_for('departments.audit_governance') }}" class="nav-link {% if request.endpoint == 'departments.audit_governance' %}active{% endif %}">
+                            <i class="bi bi-shield-shaded me-2"></i> Audit & Governance
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="{{ url_for('hitl.index') }}" class="nav-link d-flex justify-content-between align-items-center {% if 'hitl' in request.endpoint %}active{% endif %}">
+                            <span><i class="bi bi-shield-check me-2"></i> HITL Review Queue</span>
+                            <span class="badge rounded-pill bg-danger text-white px-2">{{ pending_hitl_count }}</span>
+                        </a>
+                    </li>
+                </ul>
+
+                <div class="px-3 mb-2 text-uppercase text-muted-sidebar small fw-semibold tracking-wider">Department Tools</div>
+                <ul class="nav nav-pills flex-column px-2 gap-1 mb-3">
+                    <li class="nav-item">
+                        <a href="{{ url_for('departments.department_tasks') }}" class="nav-link {% if request.endpoint == 'departments.department_tasks' %}active{% endif %}">
+                            <i class="bi bi-list-task me-2"></i> Tasks Queue
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="{{ url_for('departments.department_activity') }}" class="nav-link {% if request.endpoint == 'departments.department_activity' %}active{% endif %}">
+                            <i class="bi bi-clock-history me-2"></i> Activity Log
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="{{ url_for('departments.department_notifications') }}" class="nav-link {% if request.endpoint == 'departments.department_notifications' %}active{% endif %}">
+                            <i class="bi bi-bell me-2"></i> Notifications
+                        </a>
+                    </li>
+                </ul>
+            {% endif %}
+
+            <!-- ================= ENTERPRISE MULTI-AGENT PLATFORM ================= -->
+            <div class="px-3 mb-2 mt-2 text-uppercase text-muted-sidebar small fw-semibold tracking-wider">AI Agent Platform</div>
+            <ul class="nav nav-pills flex-column px-2 gap-1 mb-3">
+                <li class="nav-item">
+                    <a href="{{ url_for('agents.manage_agents') }}" class="nav-link {% if request.endpoint == 'agents.manage_agents' %}active{% endif %}">
+                        <i class="bi bi-robot me-2 text-primary"></i> AI Agents Console
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="{{ url_for('agents.task_board') }}" class="nav-link {% if request.endpoint == 'agents.task_board' %}active{% endif %}">
+                        <i class="bi bi-kanban me-2 text-info"></i> Task Orchestrator
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="{{ url_for('agents.live_activity') }}" class="nav-link {% if request.endpoint == 'agents.live_activity' %}active{% endif %}">
+                        <i class="bi bi-activity me-2 text-success"></i> Live Activity Stream
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="{{ url_for('agents.rag_studio') }}" class="nav-link {% if request.endpoint == 'agents.rag_studio' %}active{% endif %}">
+                        <i class="bi bi-database-check me-2 text-info"></i> RAG Knowledge Base
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="{{ url_for('agents.integrations_hub') }}" class="nav-link {% if request.endpoint == 'agents.integrations_hub' %}active{% endif %}">
+                        <i class="bi bi-plug me-2 text-warning"></i> Integrations & Rules
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="{{ url_for('agent_analytics.agent_performance') }}" class="nav-link {% if request.endpoint == 'agent_analytics.agent_performance' %}active{% endif %}">
+                        <i class="bi bi-graph-up me-2 text-success"></i> Agent Cost & ROI
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="{{ url_for('security.security_center') }}" class="nav-link {% if request.endpoint == 'security.security_center' %}active{% endif %}">
+                        <i class="bi bi-shield-lock me-2 text-danger"></i> Security & Pen-Test
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="{{ url_for('security.governance_docs') }}" class="nav-link {% if request.endpoint == 'security.governance_docs' %}active{% endif %}">
+                        <i class="bi bi-journal-check me-2 text-light"></i> AI Governance Docs
+                    </a>
+                </li>
+            </ul>
+        </div>
+
+        <!-- Sidebar Footer Status -->
+        <div class="sidebar-footer p-3 border-top border-secondary border-opacity-25 bg-dark-accent">
+            <div class="d-flex align-items-center justify-content-between">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="status-indicator-dot bg-success animate-pulse"></span>
+                    <span class="small text-white-50">Department Enforced</span>
+                </div>
+                <span class="badge bg-secondary text-white-50 font-monospace small">v3.0</span>
+            </div>
+        </div>
+    </aside>
+
+    <!-- MAIN CONTENT WRAPPER -->
+    <div class="main-content-wrapper flex-grow-1 d-flex flex-column min-vh-100">
+        <!-- TOP NAVIGATION -->
+        <header class="top-navbar bg-white border-bottom sticky-top px-3 px-lg-4 py-2 d-flex align-items-center justify-content-between gap-3 shadow-xs">
+            <div class="d-flex align-items-center gap-3">
+                <button class="btn btn-sm btn-outline-secondary d-lg-none" id="sidebarToggleBtn">
+                    <i class="bi bi-list fs-5"></i>
+                </button>
+                
+                <!-- Global Search -->
+                <div class="search-input-group position-relative">
+                    <i class="bi bi-search search-icon text-muted"></i>
+                    <input type="text" id="globalSearchInput" class="form-control form-control-sm search-bar-input ps-5 pe-3" placeholder="Search department documents, records, tasks... (Press '/' to search)" autocomplete="off">
+                    <div id="searchResultsDropdown" class="search-dropdown-menu shadow-lg rounded-3 border d-none">
+                        <div class="p-2 text-muted small border-bottom">Search Results</div>
+                        <div id="searchResultsList" class="p-1"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="d-flex align-items-center gap-2 gap-md-3">
+                <!-- Demo Quick Role Switcher (Hackathon feature with 6 accounts) -->
+                <div class="dropdown">
+                    <button class="btn btn-sm btn-outline-primary dropdown-toggle d-flex align-items-center gap-1" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                        <i class="bi bi-person-badge"></i>
+                        <span class="d-none d-md-inline">Role:</span>
+                        <strong class="text-uppercase">{{ user_role }}</strong>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                        <li><h6 class="dropdown-header text-uppercase small">⚡ Switch Test User Role</h6></li>
+                        <li><a class="dropdown-item d-flex align-items-center gap-2" href="{{ url_for('auth.quick_login', role='admin') }}"><i class="bi bi-shield-fill text-dark"></i> Admin (Alex Morgan)</a></li>
+                        <li><a class="dropdown-item d-flex align-items-center gap-2" href="{{ url_for('auth.quick_login', role='finance') }}"><i class="bi bi-cash-stack text-success"></i> Finance (Sarah Jenkins)</a></li>
+                        <li><a class="dropdown-item d-flex align-items-center gap-2" href="{{ url_for('auth.quick_login', role='hr') }}"><i class="bi bi-people-fill text-info"></i> HR (Rachel Green)</a></li>
+                        <li><a class="dropdown-item d-flex align-items-center gap-2" href="{{ url_for('auth.quick_login', role='sales') }}"><i class="bi bi-graph-up-arrow text-primary"></i> Sales (David Miller)</a></li>
+                        <li><a class="dropdown-item d-flex align-items-center gap-2" href="{{ url_for('auth.quick_login', role='support') }}"><i class="bi bi-headset text-warning"></i> Support (Michael Scott)</a></li>
+                        <li><a class="dropdown-item d-flex align-items-center gap-2" href="{{ url_for('auth.quick_login', role='compliance') }}"><i class="bi bi-shield-shaded text-danger"></i> Compliance (Elena Vance)</a></li>
+                    </ul>
+                </div>
+
+                <!-- Notifications Dropdown -->
+                <div class="dropdown">
+                    <button class="btn btn-sm btn-icon btn-light rounded-circle position-relative" id="notificationsBtn" data-bs-toggle="dropdown" aria-expanded="false">
+                        <i class="bi bi-bell fs-6"></i>
+                        <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger border border-light" id="notifBadge" {% if not unread_notifs_count %}style="display: none;"{% endif %}>
+                            {{ unread_notifs_count }}
+                        </span>
+                    </button>
+                    <div class="dropdown-menu dropdown-menu-end notif-dropdown shadow-lg p-0 border" style="width: 320px;">
+                        <div class="p-3 border-bottom d-flex align-items-center justify-content-between bg-light rounded-top">
+                            <span class="fw-bold small text-uppercase">Live Notifications</span>
+                            <button class="btn btn-link btn-sm p-0 text-decoration-none small text-muted" id="markAllReadBtn" onclick="markAllNotificationsRead()">Mark all read</button>
+                        </div>
+                        <div class="notif-list-container overflow-auto" id="notifList" style="max-height: 320px;">
+                            <div class="p-3 text-center text-muted small">Loading notifications...</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- User Profile -->
+                <div class="dropdown">
+                    <button class="btn btn-sm p-0 d-flex align-items-center gap-2 text-dark text-decoration-none dropdown-toggle" data-bs-toggle="dropdown">
+                        <div class="user-avatar-circle bg-primary text-white rounded-circle d-flex align-items-center justify-content-center fw-bold">
+                            {{ session.get('user_name', 'U')[0] }}
+                        </div>
+                        <div class="d-none d-md-block text-start">
+                            <div class="fw-semibold small leading-tight">{{ session.get('user_name', 'SmartBiz User') }}</div>
+                            <div class="text-muted text-capitalize" style="font-size: 0.75rem;">{{ user_role }} &bull; {{ current_user.department.code if current_user and current_user.department else (session.get('department_code') or 'ALL') }}</div>
+                        </div>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                        <li><span class="dropdown-item-text small text-muted">Signed in as <strong>{{ session.get('email', 'user@smartbiz.local') }}</strong></span></li>
+                        <li><span class="dropdown-item-text small text-muted">Dept: <strong>{{ current_user.department_name if current_user and current_user.department_name else (user_department or 'Global Admin') }}</strong></span></li>
+                        <li><hr class="dropdown-divider"></li>
+                        {% if user_role == 'ADMIN' %}
+                        <li><a class="dropdown-item" href="{{ url_for('settings.index') }}"><i class="bi bi-gear me-2"></i> Settings</a></li>
+                        {% endif %}
+                        <li><a class="dropdown-item text-danger" href="{{ url_for('auth.logout') }}"><i class="bi bi-box-arrow-right me-2"></i> Sign Out</a></li>
+                    </ul>
+                </div>
+            </div>
+        </header>
+
+        <!-- FLASH ALERTS -->
+        <div class="container-fluid px-3 px-lg-4 pt-3">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category if category != 'error' else 'danger' }} alert-dismissible fade show d-flex align-items-center shadow-xs border-0 rounded-3 mb-3" role="alert">
+                            <i class="bi {% if category == 'success' %}bi-check-circle-fill text-success{% elif category == 'danger' %}bi-exclamation-triangle-fill text-danger{% elif category == 'warning' %}bi-exclamation-circle-fill text-warning{% else %}bi-info-circle-fill text-info{% endif %} fs-5 me-2"></i>
+                            <div>{{ message }}</div>
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+        </div>
+
+        <!-- PAGE BODY -->
+        <main class="page-content flex-grow-1 px-3 px-lg-4 pb-4">
+            {% block content %}{% endblock %}
+        </main>
+
+        <!-- FOOTER -->
+        <footer class="bg-white border-top py-3 px-4 text-center text-muted small">
+            <div class="d-flex flex-column flex-sm-row align-items-center justify-content-between gap-2">
+                <div>
+                    <strong>SmartBiz</strong> – AI-Powered Business Process Automation Platform
+                </div>
+                <div class="text-muted">
+                    Human-in-the-Loop Orchestration Engine &copy; 2026
+                </div>
+            </div>
+        </footer>
+    </div>
+</div>
+
+<!-- =========================================================================
+     SMARTBIZ GEMINI AI COPILOT WIDGET
+     ========================================================================= -->
+<!-- Floating Action Button -->
+<button type="button" class="smartbiz-ai-fab shadow-lg" id="smartbizAiFab" onclick="toggleSmartBizAiDrawer()" title="SmartBiz AI Copilot (Google Gemini)" aria-label="Gemini AI Assistant">
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M12 0C12 6.627 6.627 12 0 12C6.627 12 12 17.373 12 24C12 17.373 17.373 12 24 12C17.373 12 12 6.627 12 0Z" fill="white"/>
+        <path d="M19 2C19 3.657 17.657 5 16 5C17.657 5 19 6.343 19 8C19 6.343 20.343 5 22 5C20.343 5 19 3.657 19 2Z" fill="#a5f3fc"/>
+    </svg>
+    <span class="fab-badge animate-pulse" title="Gemini Online"></span>
+</button>
+
+<!-- Sliding AI Assistant Drawer -->
+<div class="smartbiz-ai-drawer hidden" id="smartbizAiDrawer">
+    <div class="smartbiz-ai-header">
+        <div class="d-flex align-items-center gap-2">
+            <div class="text-white rounded-circle d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; background: rgba(255, 255, 255, 0.18);">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M12 0C12 6.627 6.627 12 0 12C6.627 12 12 17.373 12 24C12 17.373 17.373 12 24 12C17.373 12 12 6.627 12 0Z" fill="white"/>
+                    <path d="M19 2C19 3.657 17.657 5 16 5C17.657 5 19 6.343 19 8C19 6.343 20.343 5 22 5C20.343 5 19 3.657 19 2Z" fill="#a5f3fc"/>
+                </svg>
+            </div>
+            <div>
+                <div class="fw-bold small leading-tight">SmartBiz AI Copilot</div>
+                <div class="text-white-50" style="font-size: 0.7rem;">Powered by <strong class="text-white">Google Gemini</strong></div>
+            </div>
+        </div>
+        <div class="d-flex align-items-center gap-1">
+            <button type="button" class="btn btn-sm text-white-50 hover-text-white p-1" onclick="clearCopilotChat()" title="Clear Chat History">
+                <i class="bi bi-trash3 fs-6"></i>
+            </button>
+            <button type="button" class="btn btn-sm text-white-50 hover-text-white p-1" onclick="toggleSmartBizAiDrawer()" title="Close Assistant">
+                <i class="bi bi-x-lg"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- Document Context Bar -->
+    <div class="px-3 py-2 bg-light border-bottom d-flex align-items-center gap-2" style="font-size: 0.75rem;">
+        <i class="bi bi-file-earmark-text text-primary"></i>
+        <span class="text-muted fw-semibold text-nowrap">Context:</span>
+        <select id="copilotDocContext" class="form-select form-select-sm py-0.5 px-2 font-monospace" style="font-size: 0.73rem; height: 26px;">
+            <option value="auto">Auto (Current Page / File)</option>
+            <option value="all_invoices">All Invoices (Cross-Audit)</option>
+            <option value="all_resumes">All Resumes (Candidates)</option>
+            <option value="none">None (General Copilot)</option>
+        </select>
+        <span id="attachedDocPill" class="badge bg-primary-subtle text-primary d-none align-items-center gap-1 text-truncate" style="max-width: 130px;" title="Attached Document">
+            <span id="attachedDocName">file.pdf</span>
+            <i class="bi bi-x cursor-pointer" onclick="removeAttachedDoc()" title="Remove file"></i>
+        </span>
+    </div>
+
+    <!-- Message History -->
+    <div class="smartbiz-ai-body" id="smartbizAiMessages">
+        <div class="smartbiz-ai-msg assistant">
+            <div class="user-avatar-circle text-white rounded-circle d-flex align-items-center justify-content-center" style="width: 28px; height: 28px; background: linear-gradient(135deg, #4f46e5, #0ea5e9); font-size: 0.75rem; flex-shrink: 0;">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="white">
+                    <path d="M12 0C12 6.627 6.627 12 0 12C6.627 12 12 17.373 12 24C12 17.373 17.373 12 24 12C17.373 12 12 6.627 12 0Z"/>
+                </svg>
+            </div>
+            <div>
+                <div class="smartbiz-ai-bubble">
+                    👋 Hello! I am your SmartBiz AI Copilot, powered by Google Gemini. I can help summarize uploaded documents, analyze invoices and resumes, answer questions about your uploaded files, and assist with your SmartBiz workflows.
+                </div>
+                <!-- Quick Suggestions -->
+                <div class="smartbiz-ai-quick-pills">
+                    <button type="button" class="smartbiz-ai-quick-pill" onclick="useAiSuggestion(this)">📊 Which invoice has the highest total?</button>
+                    <button type="button" class="smartbiz-ai-quick-pill" onclick="useAiSuggestion(this)">⚖️ Audit invoice math & GST calculations</button>
+                    <button type="button" class="smartbiz-ai-quick-pill" onclick="useAiSuggestion(this)">📄 Summarize this document</button>
+                    <button type="button" class="smartbiz-ai-quick-pill" onclick="useAiSuggestion(this)">🏆 Who is the strongest candidate?</button>
+                    <button type="button" class="smartbiz-ai-quick-pill" onclick="useAiSuggestion(this)">📝 Draft a polite payment reminder</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Input Footer -->
+    <div class="smartbiz-ai-footer">
+        <!-- Hidden file input for paperclip upload -->
+        <input type="file" id="copilotFileInput" class="d-none" accept=".pdf,.docx,.txt,.png,.jpg,.jpeg" onchange="handleCopilotFileUpload(this)">
+        <div class="smartbiz-ai-input-group d-flex align-items-center">
+            <button type="button" class="btn btn-link text-muted p-1 ps-2 hover-text-primary" onclick="document.getElementById('copilotFileInput').click()" title="Attach document to chat">
+                <i class="bi bi-paperclip fs-5"></i>
+            </button>
+            <input type="text" class="smartbiz-ai-input flex-grow-1" id="smartbizAiInput" placeholder="Ask SmartBiz AI about your documents or workflow..." autocomplete="off">
+            <button type="button" class="smartbiz-ai-send-btn" id="smartbizAiSendBtn" onclick="sendSmartBizAiMessage()" title="Send prompt">
+                <i class="bi bi-send-fill" style="font-size: 0.8rem; margin-left: 2px;"></i>
+            </button>
+        </div>
+        <div class="d-flex justify-content-between align-items-center mt-1.5 px-1 text-muted" style="font-size: 0.68rem;">
+            <span><i class="bi bi-shield-check text-success me-1"></i> Grounded in uploaded files</span>
+            <span>Powered by Google Gemini</span>
+        </div>
+    </div>
+</div>
+
+<!-- Bootstrap 5 JS Bundle -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<!-- Global Main JS -->
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+{% block extra_scripts %}{% endblock %}
+</body>
+</html>

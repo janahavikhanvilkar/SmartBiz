@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+
+{% block title %}{{ department_name }} Notifications – SmartBiz{% endblock %}
+
+{% block content %}
+<!-- HEADER -->
+<div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-4">
+    <div>
+        <div class="d-flex align-items-center gap-2 mb-1">
+            <span class="badge bg-warning-subtle text-warning px-2.5 py-1 rounded-pill fw-semibold">
+                <i class="bi bi-bell me-1"></i> Notifications
+            </span>
+            <span class="text-muted small">|</span>
+            <span class="text-muted small fw-semibold">{{ department_name }}</span>
+        </div>
+        <h3 class="fw-bold text-dark mb-0">Department Notifications</h3>
+        <p class="text-muted small mb-0">Alerts, threshold triggers, and system notifications targeted to {{ department_name }}.</p>
+    </div>
+    <div>
+        <button id="markAllReadBtn" class="btn btn-outline-secondary btn-sm" onclick="markAllNotificationsRead()">
+            <i class="bi bi-check2-all me-1"></i> Mark All as Read
+        </button>
+    </div>
+</div>
+
+<!-- NOTIFICATIONS LIST -->
+<div class="row">
+    <div class="col-12 col-lg-8">
+        <div class="card border-0 shadow-xs rounded-3">
+            <div class="card-body p-0">
+                <div class="list-group list-group-flush rounded-3">
+                    {% for notif in notifications %}
+                    <div class="list-group-item p-3 {% if not notif.is_read %}bg-light border-start border-3 border-primary{% endif %}">
+                        <div class="d-flex align-items-start justify-content-between gap-3">
+                            <div class="d-flex gap-3">
+                                <div class="p-2 rounded-3 {% if notif.type == 'danger' %}bg-danger-subtle text-danger{% elif notif.type == 'warning' %}bg-warning-subtle text-warning{% elif notif.type == 'success' %}bg-success-subtle text-success{% else %}bg-primary-subtle text-primary{% endif %}">
+                                    <i class="bi {% if notif.type == 'danger' %}bi-exclamation-octagon{% elif notif.type == 'warning' %}bi-exclamation-triangle{% elif notif.type == 'success' %}bi-check-circle{% else %}bi-info-circle{% endif %} fs-5"></i>
+                                </div>
+                                <div>
+                                    <div class="d-flex align-items-center gap-2 mb-1">
+                                        <h6 class="fw-bold text-dark mb-0">{{ notif.title }}</h6>
+                                        {% if not notif.is_read %}
+                                        <span class="badge bg-primary px-1.5 py-0.5 rounded-pill" style="font-size: 0.65rem;">NEW</span>
+                                        {% endif %}
+                                    </div>
+                                    <p class="text-muted small mb-2">{{ notif.message }}</p>
+                                    <span class="text-muted font-monospace" style="font-size: 0.75rem;">
+                                        <i class="bi bi-clock me-1"></i> {{ notif.created_at.strftime('%Y-%m-%d %H:%M:%S') if notif.created_at else '' }}
+                                    </span>
+                                </div>
+                            </div>
+                            {% if notif.link %}
+                            <a href="{{ notif.link }}" class="btn btn-sm btn-outline-primary flex-shrink-0">
+                                View <i class="bi bi-arrow-right ms-1"></i>
+                            </a>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% else %}
+                    <div class="p-4 text-center text-muted">
+                        <i class="bi bi-bell-slash fs-2 mb-2 d-block"></i>
+                        No notifications currently on file for {{ department_name }}.
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

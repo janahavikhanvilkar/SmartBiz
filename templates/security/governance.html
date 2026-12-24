@@ -1,0 +1,73 @@
+{% extends 'base.html' %}
+{% block title %}AI Governance & Risk Register – SmartBiz{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-3">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h3 class="fw-bold mb-1"><i class="bi bi-journal-check text-primary me-2"></i>AI Governance, Risk Register & Compliance</h3>
+            <p class="text-muted mb-0">Enterprise documentation aligned with NIST AI RMF 1.0, EU AI Act, OWASP LLM Top 10, and SOC 2 controls.</p>
+        </div>
+        <a href="{{ url_for('security.security_center') }}" class="btn btn-outline-danger"><i class="bi bi-shield-lock me-1"></i>Security Center</a>
+    </div>
+
+    <div class="row g-3 mb-4">
+        {% for fw in governance.frameworks %}
+        <div class="col-md-6 col-xl-3"><div class="card border-0 shadow-sm h-100"><div class="card-body">
+            <div class="d-flex justify-content-between align-items-center mb-2"><span class="fw-bold small">{{ fw.name }}</span><span class="badge bg-{{ 'success' if fw.status == 'Aligned' else 'warning text-dark' }}">{{ fw.status }}</span></div>
+            <div class="progress mb-2" style="height:8px;"><div class="progress-bar bg-{{ 'success' if fw.coverage >= 90 else 'warning' }}" style="width:{{ fw.coverage }}%"></div></div>
+            <div class="small text-muted">{{ fw.coverage }}% coverage — {{ fw.notes }}</div>
+        </div></div></div>
+        {% endfor %}
+    </div>
+
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white fw-bold"><i class="bi bi-exclamation-triangle text-warning me-2"></i>Enterprise AI Risk Register</div>
+        <div class="card-body p-0"><div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 small">
+                <thead class="table-light text-uppercase"><tr><th>ID</th><th>Risk</th><th>Likelihood</th><th>Impact</th><th>Mitigation Control</th><th>Owner</th><th>Residual</th></tr></thead>
+                <tbody>
+                    {% for r in governance.risk_register %}
+                    <tr>
+                        <td class="font-monospace fw-bold">{{ r.id }}</td>
+                        <td class="fw-semibold">{{ r.risk }}</td>
+                        <td>{{ r.likelihood }}</td>
+                        <td><span class="badge bg-{{ 'danger' if r.impact == 'Critical' else ('warning text-dark' if r.impact == 'High' else 'info text-dark') }}">{{ r.impact }}</span></td>
+                        <td class="text-secondary">{{ r.mitigation }}</td>
+                        <td>{{ r.owner }}</td>
+                        <td><span class="badge bg-success">{{ r.residual }}</span></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div></div>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-lg-6"><div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-white fw-bold"><i class="bi bi-life-preserver text-danger me-2"></i>Incident Response Playbook</div>
+            <div class="card-body">
+                {% for s in governance.incident_playbook %}
+                <div class="d-flex gap-3 mb-3 small">
+                    <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center flex-shrink-0 fw-bold" style="width:28px;height:28px;">{{ s.step }}</div>
+                    <div><div class="fw-bold">{{ s.title }}</div><div class="text-muted">{{ s.action }}</div></div>
+                </div>
+                {% endfor %}
+            </div>
+        </div></div>
+        <div class="col-lg-6"><div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-white fw-bold"><i class="bi bi-cpu text-info me-2"></i>Registered AI Agent Inventory</div>
+            <div class="card-body p-0"><div class="table-responsive">
+                <table class="table table-sm mb-0 small">
+                    <thead class="table-light"><tr><th>Agent</th><th>Dept</th><th>Model</th><th>Autonomy</th><th>Tools</th></tr></thead>
+                    <tbody>
+                        {% for a in agents %}
+                        <tr><td class="fw-semibold">{{ a.name }}</td><td>{{ a.department_code }}</td><td class="font-monospace">{{ a.model_name }}</td><td>{{ a.autonomy_level }}</td><td>{{ a.get_allowed_tools()|length }}</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div></div>
+        </div></div>
+    </div>
+</div>
+{% endblock %}

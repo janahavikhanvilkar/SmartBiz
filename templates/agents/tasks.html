@@ -1,0 +1,149 @@
+{% extends 'base.html' %}
+{% block title %}Task Orchestration – SmartBiz Enterprise{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+        <div>
+            <h3 class="fw-bold mb-1"><i class="bi bi-kanban text-primary me-2"></i>Multi-Agent Task Assignment & Supervision</h3>
+            <p class="text-muted mb-0">Dispatch business tasks to specialized AI agents, inspect inter-agent communication traces, and enforce HITL approvals.</p>
+        </div>
+        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#newTaskModal">
+            <i class="bi bi-send-plus me-1"></i>Assign New AI Task
+        </button>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-xl-3"><div class="card border-0 shadow-sm"><div class="card-body"><div class="text-muted small">Total Tasks</div><div class="fs-3 fw-bold">{{ stats.total }}</div></div></div></div>
+        <div class="col-6 col-xl-3"><div class="card border-0 shadow-sm"><div class="card-body"><div class="text-muted small">Completed</div><div class="fs-3 fw-bold text-success">{{ stats.completed }}</div></div></div></div>
+        <div class="col-6 col-xl-3"><div class="card border-0 shadow-sm"><div class="card-body"><div class="text-muted small">Awaiting Supervision</div><div class="fs-3 fw-bold text-warning">{{ stats.pending }}</div></div></div></div>
+        <div class="col-6 col-xl-3"><div class="card border-0 shadow-sm"><div class="card-body"><div class="text-muted small">Security Blocked</div><div class="fs-3 fw-bold text-danger">{{ stats.blocked }}</div></div></div></div>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light small text-uppercase">
+                        <tr>
+                            <th>Code</th><th>Task</th><th>Assigned Agent</th><th>Status</th><th>Conf. / Risk</th><th>Latency / Cost</th><th class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for t in tasks %}
+                        <tr>
+                            <td class="font-monospace small fw-semibold">{{ t.task_code }}</td>
+                            <td>
+                                <div class="fw-semibold">{{ t.title }}</div>
+                                <div class="small text-muted">{{ t.department_code }} • Priority: {{ t.priority }}</div>
+                            </td>
+                            <td>{{ t.assigned_agent.name if t.assigned_agent else 'Unassigned' }}</td>
+                            <td>
+                                <span class="badge bg-{{ 'success' if t.status == 'Completed' else ('warning text-dark' if t.status == 'Awaiting Approval' else ('danger' if t.status in ['Blocked', 'Failed'] else 'info')) }}">{{ t.status }}</span>
+                            </td>
+                            <td class="small">{{ t.confidence }}% / <span class="{{ 'text-danger fw-bold' if t.risk_score >= 60 else 'text-success' }}">Risk {{ t.risk_score }}</span></td>
+                            <td class="small">{{ t.execution_time_ms }}ms<br><span class="text-muted">${{ "%.5f"|format(t.cost_usd or 0) }}</span></td>
+                            <td class="text-end">
+                                <button class="btn btn-sm btn-outline-primary" onclick='viewTrace({{ t.id }}, {{ t.title|tojson }}, {{ (t.output_data or "")|tojson }}, "{{ t.status }}")'>
+                                    <i class="bi bi-chat-dots me-1"></i>Trace
+                                </button>
+                                {% if t.status == 'Awaiting Approval' %}
+                                <button class="btn btn-sm btn-success" onclick="reviewTask({{ t.id }}, 'Approved')"><i class="bi bi-check-lg"></i></button>
+                                <button class="btn btn-sm btn-outline-danger" onclick="reviewTask({{ t.id }}, 'Rejected')"><i class="bi bi-x-lg"></i></button>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="7" class="text-center text-muted py-4">No agent tasks yet. Click "Assign New AI Task" to orchestrate one.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Assign Task Modal -->
+<div class="modal fade" id="newTaskModal" tabindex="-1">
+    <div class="modal-dialog modal-lg"><div class="modal-content">
+        <div class="modal-header"><h5 class="modal-title fw-bold"><i class="bi bi-diagram-3 text-primary me-2"></i>Orchestrate AI Agent Task</h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body">
+            <div class="row g-3">
+                <div class="col-12"><label class="form-label fw-semibold">Task Title</label><input id="tTitle" class="form-control" placeholder="e.g., Audit recent vendor invoices and summarize anomalies"></div>
+                <div class="col-12"><label class="form-label fw-semibold">Task Instructions</label><textarea id="tDesc" class="form-control" rows="4" placeholder="Describe the business task... (Tip: try a prompt injection phrase to test the Security Firewall!)"></textarea></div>
+                <div class="col-md-5"><label class="form-label fw-semibold">Assign Agent</label>
+                    <select id="tAgent" class="form-select">
+                        <option value="auto">Auto-Route via Sentinel Orchestrator</option>
+                        {% for a in agents %}<option value="{{ a.id }}" {% if request.args.get('agent') == a.id|string %}selected{% endif %}>{{ a.name }} ({{ a.department_code }})</option>{% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-4"><label class="form-label fw-semibold">Priority</label>
+                    <select id="tPriority" class="form-select"><option>Low</option><option selected>Medium</option><option>High</option><option>Critical</option></select>
+                </div>
+                <div class="col-md-3 d-flex align-items-end">
+                    <div class="form-check form-switch mb-2"><input class="form-check-input" type="checkbox" id="tMulti" checked><label class="form-check-label small fw-semibold" for="tMulti">Multi-Agent Chain</label></div>
+                </div>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+            <button class="btn btn-primary" id="btnDispatch" onclick="dispatchTask()"><i class="bi bi-cpu me-1"></i>Execute with Guardrails</button>
+        </div>
+    </div></div>
+</div>
+
+<!-- Trace Modal -->
+<div class="modal fade" id="traceModal" tabindex="-1">
+    <div class="modal-dialog modal-lg"><div class="modal-content">
+        <div class="modal-header"><h5 class="modal-title fw-bold" id="traceTitle">Task Execution Trace</h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body">
+            <div class="mb-3"><div class="small text-muted text-uppercase fw-semibold mb-1">Final Output</div><pre class="bg-light border rounded p-3 small mb-0" style="white-space:pre-wrap;" id="traceOutput"></pre></div>
+            <div><div class="small text-muted text-uppercase fw-semibold mb-2">Inter-Agent Communication Bus</div><div id="traceMessages"></div></div>
+        </div>
+    </div></div>
+</div>
+
+<script>
+async function dispatchTask() {
+    const btn = document.getElementById('btnDispatch');
+    btn.disabled = true; btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Running...';
+    const res = await fetch('/api/agent-tasks/orchestrate', {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+            title: document.getElementById('tTitle').value,
+            description: document.getElementById('tDesc').value,
+            agent_id: document.getElementById('tAgent').value,
+            priority: document.getElementById('tPriority').value,
+            multi_agent: document.getElementById('tMulti').checked
+        })
+    });
+    const d = await res.json();
+    btn.disabled = false; btn.innerHTML = '<i class="bi bi-cpu me-1"></i>Execute with Guardrails';
+    if (d.success) location.reload(); else alert(d.error || 'Execution failed');
+}
+async function reviewTask(id, decision) {
+    const res = await fetch(`/api/agent-tasks/${id}/review`, {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({decision, comment: `Reviewed from Task Board (${decision})`})
+    });
+    if ((await res.json()).success) location.reload();
+}
+async function viewTrace(id, title, output) {
+    document.getElementById('traceTitle').innerText = title;
+    document.getElementById('traceOutput').innerText = output || 'No output recorded.';
+    document.getElementById('traceMessages').innerHTML = '<div class="text-muted small">Loading messages...</div>';
+    new bootstrap.Modal(document.getElementById('traceModal')).show();
+    const res = await fetch(`/api/agent-tasks/${id}/messages`);
+    const data = await res.json();
+    document.getElementById('traceMessages').innerHTML = (data.messages || []).map(m => `
+        <div class="border-start border-3 border-${m.message_type === 'alert' ? 'danger' : (m.sender_type === 'tool' ? 'info' : 'primary')} bg-light rounded p-2 mb-2 small">
+            <div class="d-flex justify-content-between mb-1">
+                <span class="fw-bold">${m.sender_name} <i class="bi bi-arrow-right mx-1 text-muted"></i> ${m.receiver_name}</span>
+                <span class="text-muted">${m.message_type} • ${m.created_at}</span>
+            </div>
+            <div>${m.content}</div>
+        </div>
+    `).join('') || '<div class="text-muted small">No messages logged.</div>';
+}
+</script>
+{% endblock %}
